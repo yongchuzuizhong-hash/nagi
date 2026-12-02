@@ -92,7 +92,7 @@ async function handlePostMeme(request, env) {
 }
 
 async function handleLiveStatus() {
-  const headers = {
+  const baseHeaders = {
     "User-Agent":
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     Accept: "application/json, text/plain, */*",
@@ -101,66 +101,136 @@ async function handleLiveStatus() {
     Referer: `https://live.bilibili.com/${BILIBILI_ROOM_ID}`,
   };
 
-  // 三路接口依次兜底，避免 Cloudflare 海外节点被单一接口 412 风控
+  const debug = [];
+
+  // 四路接口依次穿透，应对 Cloudflare 海外节点风控
   const strategies = [
-    async () => {
-      const resp = await fetch(
-        `https://api.live.bilibili.com/room/v1/Room/get_status_info_by_uids?uids[]=${BILIBILI_UID}`,
-        { headers }
-      );
-      if (!resp.ok) return null;
-      const json = await resp.json();
-      const info = json?.code === 0 ? json?.data?.[BILIBILI_UID] : null;
-      if (!info) return null;
-      return {
-        room_id: Number(info.room_id || BILIBILI_ROOM_ID),
-        live_status: Number(info.live_status) || 0,
-        title: info.title || "",
-        source: "uids",
-      };
+    {
+      name: "post_uids",
+      run: async () => {
+        const resp = await fetch(
+          "https://api.live.bilibili.com/room/v1/Room/get_status_info_by_uids",
+          {
+            method: "POST",
+            headers: { ...baseHeaders, "Content-Type": "application/json" },
+            body: JSON.stringify({ uids: [Number(BILIBILI_UID)] }),
+          }
+        );
+        if (!resp.ok) {
+          debug.push(`post_uids:${resp.status}`);
+          return null;
+        }
+        const json = await resp.json();
+        const info = json?.code === 0 ? json?.data?.[BILIBILI_UID] : null;
+        if (!info) {
+          debug.push(`post_uids:code_${json?.code}`);
+          return null;
+        }
+        return {
+          room_id: Number(info.room_id || BILIBILI_ROOM_ID),
+          live_status: Number(info.live_status) || 0,
+          title: info.title || "",
+          source: "post_uids",
+        };
+      },
     },
-    async () => {
-      const resp = await fetch(
-        `https://api.live.bilibili.com/xlive/web-room/v1/index/getInfoByRoom?room_id=${BILIBILI_ROOM_ID}`,
-        { headers }
-      );
-      if (!resp.ok) return null;
-      const json = await resp.json();
-      const info = json?.code === 0 ? json?.data?.room_info : null;
-      if (!info) return null;
-      return {
-        room_id: Number(info.room_id || BILIBILI_ROOM_ID),
-        live_status: Number(info.live_status) || 0,
-        title: info.title || "",
-        source: "xlive",
-      };
+    {
+      name: "room_init",
+      run: async () => {
+        const resp = await fetch(
+          `https://api.live.bilibili.com/room/v1/Room/room_init?id=${BILIBILI_ROOM_ID}`,
+          { headers: baseHeaders }
+        );
+        if (!resp.ok) {
+          debug.push(`room_init:${resp.status}`);
+          return null;
+        }
+        const json = await resp.json();
+        const info = json?.code === 0 ? json?.data : null;
+        if (!info) {
+          debug.push(`room_init:code_${json?.code}`);
+          return null;
+        }
+        return {
+          room_id: Number(info.room_id || BILIBILI_ROOM_ID),
+          live_status: Number(info.live_status) || 0,
+          title: "",
+          source: "room_init",
+        };
+      },
     },
-    async () => {
-      const resp = await fetch(
-        `https://api.live.bilibili.com/room/v1/Room/get_info?room_id=${BILIBILI_ROOM_ID}`,
-        { headers }
-      );
-      if (!resp.ok) return null;
-      const json = await resp.json();
-      const info = json?.code === 0 ? json?.data : null;
-      if (!info) return null;
-      return {
-        room_id: Number(info.room_id || BILIBILI_ROOM_ID),
-        live_status: Number(info.live_status) || 0,
-        title: info.title || "",
-        source: "room_info",
-      };
+    {
+      name: "xlive",
+      run: async () => {
+        const resp = await fetch(
+          `https://api.live.bilibili.com/xlive/web-room/v1/index/getInfoByRoom?room_id=${BILIBILI_ROOM_ID}`,
+          { headers: baseHeaders }
+        );
+        if (!resp.ok) {
+          debug.push(`xlive:${resp.status}`);
+          return null;
+        }
+        const json = await resp.json();
+        const info = json?.code === 0 ? json?.data?.room_info : null;
+        if (!info) {
+          debug.push(`xlive:code_${json?.code}`);
+          return null;
+        }
+        return {
+          room_id: Number(info.room_id || BILIBILI_ROOM_ID),
+          live_status: Number(info.live_status) || 0,
+          title: info.title || "",
+          source: "xlive",
+        };
+      },
+    },
+    {
+      name: "html_page",
+      run: async () => {
+        const resp = await fetch(`https://live.bilibili.com/${BILIBILI_ROOM_ID}`, {
+          headers: {
+            "User-Agent": baseHeaders["User-Agent"],
+            Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "zh-CN,zh;q=0.9",
+          },
+        });
+        if (!resp.ok) {
+          debug.push(`html_page:${resp.status}`);
+          return null;
+        }
+        const html = await resp.text();
+        const statusMatch = html.match(/"live_status"\s*:\s*([012])/);
+        if (!statusMatch) {
+          debug.push("html_page:no_match");
+          return null;
+        }
+        const titleMatch = html.match(/"title"\s*:\s*"([^"\\]*(?:\\.[^"\\]*)*)"/);
+        let title = "";
+        if (titleMatch) {
+          try {
+            title = JSON.parse(`"${titleMatch[1]}"`);
+          } catch {
+            title = titleMatch[1];
+          }
+        }
+        return {
+          room_id: Number(BILIBILI_ROOM_ID),
+          live_status: Number(statusMatch[1]) || 0,
+          title,
+          source: "html_page",
+        };
+      },
     },
   ];
 
-  for (const run of strategies) {
+  for (const s of strategies) {
     try {
-      const result = await run();
+      const result = await s.run();
       if (result) {
-        return jsonResponse(result, 200, { "Cache-Control": "public, max-age=45" });
+        return jsonResponse(result, 200, { "Cache-Control": "public, max-age=30" });
       }
-    } catch {
-      // 当前接口失败，自动尝试下一路
+    } catch (err) {
+      debug.push(`${s.name}:err`);
     }
   }
 
@@ -169,6 +239,7 @@ async function handleLiveStatus() {
     live_status: 0,
     title: "",
     source: "fallback",
+    debug,
   });
 }
 

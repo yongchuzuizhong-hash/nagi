@@ -397,9 +397,11 @@
 
     if (statusCode === 1) {
       els.liveStatusPill.dataset.liveStatus = "live";
-      els.liveStatusText.textContent = "直播中";
+      const shortTitle =
+        liveTitle && liveTitle.length > 10 ? `${liveTitle.slice(0, 10)}…` : liveTitle;
+      els.liveStatusText.textContent = shortTitle ? `直播中 · ${shortTitle}` : "直播中";
       els.liveStatusPill.title = liveTitle
-        ? `正在直播：${liveTitle}`
+        ? `正在直播：${liveTitle}（点击前往直播间）`
         : "正在直播中，点击前往直播间";
     } else if (statusCode === 2) {
       els.liveStatusPill.dataset.liveStatus = "round";
