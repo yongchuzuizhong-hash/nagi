@@ -1,7 +1,5 @@
 /**
- * 霞间凪烂梗库 · 前端交互脚本（已接入数据库与直播状态接口）
- * - 通过 http:// 或 https:// 访问时（本地 server.js 或 Cloudflare Pages）：自动读写 /api/memes 数据库，并轮询 /api/live-status
- * - 直接双击本地 file:// 打开时：自动降级为纯前端本地预览模式
+ * 霞间凪烂梗库 · 前端交互脚本（sbhzm / sb9on0 风格首页 + D1 数据库 + 直播状态）
  */
 
 (() => {
@@ -12,6 +10,7 @@
     memesUrl: IS_HTTP_MODE ? "/api/memes" : "",
     liveStatusUrl: IS_HTTP_MODE ? "/api/live-status" : "",
     pollIntervalMs: 60000,
+    pageSize: 20,
   };
 
   const TAGS = [
@@ -24,7 +23,8 @@
     { id: "other", label: "其他" },
   ];
 
-  // 运行时状态
+  const TAG_MAP = Object.fromEntries(TAGS.map((t) => [t.id, t.label]));
+
   const state = {
     memes: [],
     loading: false,
@@ -34,20 +34,34 @@
     includedTags: new Set(),
     excludedTags: new Set(),
     composerSelectedTags: new Set(),
+    currentPage: 1,
   };
 
-  // DOM 节点缓存
   const els = {
-    totalMemeCount: document.getElementById("total-meme-count"),
-    visibleMemeCount: document.getElementById("visible-meme-count"),
+    // 随机卡片
+    randomCard: document.getElementById("random-card"),
     randomDisplay: document.getElementById("random-meme-display"),
+    randomTags: document.getElementById("random-meme-tags"),
+    randomId: document.getElementById("random-meme-id"),
+    randomTime: document.getElementById("random-meme-time"),
     btnRandomReroll: document.getElementById("btn-random-reroll"),
     btnRandomCopy: document.getElementById("btn-random-copy"),
+    // 搜索与筛选
+    searchForm: document.getElementById("search-form"),
     searchInput: document.getElementById("meme-search-input"),
+    totalMemeCount: document.getElementById("total-meme-count"),
+    visibleCountWrap: document.getElementById("visible-count-wrap"),
+    visibleMemeCount: document.getElementById("visible-meme-count"),
     tagFilterList: document.getElementById("tag-filter-list"),
     btnResetFilters: document.getElementById("btn-reset-filters"),
     btnClearPreview: document.getElementById("btn-clear-preview"),
+    // 列表与分页
     memeList: document.getElementById("meme-list"),
+    btnPrevPage: document.getElementById("btn-prev-page"),
+    btnNextPage: document.getElementById("btn-next-page"),
+    paginationStatus: document.getElementById("pagination-status"),
+    pageJumpForm: document.getElementById("page-jump-form"),
+    pageJumpInput: document.getElementById("page-jump-input"),
     // 投稿弹窗
     composerModal: document.getElementById("composer-modal"),
     composerSub: document.getElementById("composer-sub"),
@@ -59,18 +73,13 @@
     btnCloseComposer: document.getElementById("btn-close-composer"),
     btnCancelComposer: document.getElementById("btn-cancel-composer"),
     btnSubmitComposer: document.getElementById("btn-submit-composer"),
-    // 直播状态
+    // 直播状态 & Toast
     liveStatusPill: document.getElementById("live-status-pill"),
     liveStatusText: document.getElementById("live-status-text"),
-    // 桌宠与 Toast
-    desktopPet: document.getElementById("desktop-pet"),
-    petCharacter: document.getElementById("pet-character"),
-    petBubble: document.getElementById("pet-bubble"),
     toast: document.getElementById("toast"),
   };
 
   let toastTimer = null;
-  let bubbleTimer = null;
   const defaultRandomPlaceholderHtml = els.randomDisplay.innerHTML;
 
   function showToast(message) {
@@ -99,7 +108,7 @@
     )}:${pad(d.getMinutes())}`;
   }
 
-  /* ==================== 数据库接口读写 ==================== */
+  /* ==================== 数据库接口读取 ==================== */
   async function loadMemesFromDb() {
     if (!API_CONFIG.memesUrl) return;
     state.loading = true;
@@ -117,7 +126,7 @@
         timeText: formatTime(Number(item.createdAt) || Date.now()),
       }));
     } catch {
-      showToast("数据库连接失败，请确认已启动本地服务");
+      showToast("数据库连接失败，请确认已启动服务");
     } finally {
       state.loading = false;
       renderRandomCard();
@@ -125,26 +134,24 @@
     }
   }
 
-  /* ==================== 标签筛选渲染 ==================== */
+  /* ==================== 标签渲染 ==================== */
   function renderFilterTags() {
     els.tagFilterList.innerHTML = "";
     TAGS.forEach((tag) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "tag-chip";
-      btn.dataset.tagId = tag.id;
 
       if (state.includedTags.has(tag.id)) {
         btn.classList.add("is-included");
-        btn.textContent = `+ ${tag.label}`;
+        btn.textContent = `${tag.label} ✓`;
       } else if (state.excludedTags.has(tag.id)) {
         btn.classList.add("is-excluded");
-        btn.textContent = `− ${tag.label}`;
+        btn.textContent = `${tag.label} ✕`;
       } else {
-        btn.textContent = tag.label;
+        btn.textContent = `${tag.label} +`;
       }
 
-      // 左键：包含 / 取消
       btn.addEventListener("click", () => {
         state.excludedTags.delete(tag.id);
         if (state.includedTags.has(tag.id)) {
@@ -152,11 +159,11 @@
         } else {
           state.includedTags.add(tag.id);
         }
+        state.currentPage = 1;
         renderFilterTags();
         renderMemeList();
       });
 
-      // 右键：排除 / 取消
       btn.addEventListener("contextmenu", (e) => {
         e.preventDefault();
         state.includedTags.delete(tag.id);
@@ -165,6 +172,7 @@
         } else {
           state.excludedTags.add(tag.id);
         }
+        state.currentPage = 1;
         renderFilterTags();
         renderMemeList();
       });
@@ -201,7 +209,7 @@
     });
   }
 
-  /* ==================== 烂梗过滤与渲染 ==================== */
+  /* ==================== 筛选、分页与列表渲染 ==================== */
   function getFilteredMemes() {
     const keyword = state.search.trim().toLowerCase();
     return state.memes
@@ -225,6 +233,10 @@
       state.randomMemeId = null;
       els.btnRandomCopy.disabled = true;
       els.randomDisplay.innerHTML = defaultRandomPlaceholderHtml;
+      els.randomTags.hidden = true;
+      els.randomTags.innerHTML = "";
+      els.randomId.textContent = "";
+      els.randomTime.textContent = "";
       return;
     }
 
@@ -236,100 +248,118 @@
 
     els.btnRandomCopy.disabled = false;
     els.randomDisplay.innerHTML = `<p class="random-card__text">${escapeHtml(current.content)}</p>`;
+    els.randomId.textContent = `#${current.id}`;
+    els.randomTime.textContent = current.timeText;
+
+    if (current.tags.length > 0) {
+      els.randomTags.hidden = false;
+      els.randomTags.innerHTML = current.tags
+        .map((id) => `<span class="tag-pill-static">${escapeHtml(TAG_MAP[id] || id)}</span>`)
+        .join("");
+    } else {
+      els.randomTags.hidden = true;
+      els.randomTags.innerHTML = "";
+    }
+  }
+
+  function renderPagination(totalPages) {
+    els.paginationStatus.textContent = `第 ${state.currentPage} / ${totalPages} 页`;
+    els.btnPrevPage.disabled = state.currentPage <= 1;
+    els.btnNextPage.disabled = state.currentPage >= totalPages;
+    els.pageJumpInput.max = String(totalPages);
+    els.pageJumpInput.value = String(state.currentPage);
   }
 
   function renderMemeList() {
     const filtered = getFilteredMemes();
+    const totalPages = Math.max(1, Math.ceil(filtered.length / API_CONFIG.pageSize));
+    if (state.currentPage > totalPages) state.currentPage = totalPages;
+
     els.totalMemeCount.textContent = String(state.memes.length);
     els.visibleMemeCount.textContent = String(filtered.length);
+    els.visibleCountWrap.hidden = filtered.length === state.memes.length;
     els.btnClearPreview.hidden = IS_HTTP_MODE || state.memes.length === 0;
+    renderPagination(totalPages);
 
     if (state.loading) {
       els.memeList.innerHTML = `
-        <div class="meme-card-ghost" aria-hidden="true">
-          <div class="meme-card-ghost__lines">
-            <div class="skeleton-line skeleton-line--lg"></div>
-            <div class="skeleton-line skeleton-line--sm"></div>
-          </div>
-          <div class="skeleton-btn"></div>
-        </div>
-        <div class="meme-card-ghost" aria-hidden="true">
-          <div class="meme-card-ghost__lines">
-            <div class="skeleton-line skeleton-line--md"></div>
-            <div class="skeleton-line skeleton-line--sm"></div>
-          </div>
-          <div class="skeleton-btn"></div>
-        </div>
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
       `;
       return;
     }
 
     if (state.memes.length === 0) {
       els.memeList.innerHTML = `
-        <article class="card empty-state-card">
-          <div class="empty-state__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-              <line x1="9" y1="10" x2="15" y2="10" />
-            </svg>
-          </div>
-          <h3 class="empty-state__title">烂梗库暂未收录内容</h3>
-          <p class="empty-state__desc">
+        <article class="empty-card">
+          <h3 class="empty-card__title">烂梗库暂未收录内容</h3>
+          <p class="empty-card__desc">
             ${
               IS_HTTP_MODE
-                ? "数据库已就绪！点击下方按钮即可投稿并永久收录第一条烂梗。"
-                : "当前为本地文件直接预览模式；启动本地服务或部署上线后，投稿将永久写入数据库。"
+                ? "数据库已接通！点击下方按钮即可上传第一条烂梗。"
+                : "当前为本地文件直接预览模式；启动本地服务或访问线上网址即可永久写入数据库。"
             }
           </p>
-          <div class="empty-state__actions">
-            <button type="button" class="btn btn--primary" id="btn-empty-open-composer">投稿第一条烂梗</button>
-          </div>
+          <button type="button" class="btn-upload" id="btn-empty-open-composer">上传第一条烂梗</button>
         </article>
       `;
-
       const emptyBtn = document.getElementById("btn-empty-open-composer");
-      if (emptyBtn) {
-        emptyBtn.addEventListener("click", openComposer);
-      }
+      if (emptyBtn) emptyBtn.addEventListener("click", openComposer);
       return;
     }
 
     if (filtered.length === 0) {
       els.memeList.innerHTML = `
-        <article class="card empty-state-card">
-          <h3 class="empty-state__title">没有符合当前筛选条件的烂梗</h3>
-          <p class="empty-state__desc">试试放宽关键词或点击「重置筛选」。</p>
+        <article class="empty-card">
+          <h3 class="empty-card__title">没有找到符合条件的烂梗</h3>
+          <p class="empty-card__desc">试试换个关键词，或者点上方「清空筛选」。</p>
         </article>
       `;
       return;
     }
 
-    const tagMap = Object.fromEntries(TAGS.map((t) => [t.id, t.label]));
+    const start = (state.currentPage - 1) * API_CONFIG.pageSize;
+    const pageItems = filtered.slice(start, start + API_CONFIG.pageSize);
     els.memeList.innerHTML = "";
 
-    filtered.forEach((item) => {
+    pageItems.forEach((item) => {
       const card = document.createElement("article");
-      card.className = "card meme-card";
+      card.className = "meme-item";
+      card.setAttribute("role", "button");
+      card.setAttribute("tabindex", "0");
 
       const tagBadges = item.tags
-        .map((id) => `<span class="meme-card__tag">#${escapeHtml(tagMap[id] || id)}</span>`)
+        .map((id) => `<span class="tag-pill-static">${escapeHtml(TAG_MAP[id] || id)}</span>`)
         .join("");
 
       card.innerHTML = `
-        <div class="meme-card__main">
-          <p class="meme-card__text">${escapeHtml(item.content)}</p>
-          <div class="meme-card__meta">
-            ${tagBadges}
-            <span>${item.timeText}</span>
-          </div>
+        <div class="meme-item__row">
+          <span class="meme-item__id">#${escapeHtml(String(item.id))}</span>
+          <p class="meme-item__text">${escapeHtml(item.content)}</p>
+          <button type="button" class="btn-copy-badge btn-copy-item">复制</button>
         </div>
-        <div class="meme-card__side">
-          <button type="button" class="btn btn--secondary btn-copy-item">复制</button>
+        <div class="meme-item__meta">
+          <div class="meme-item__tags">${tagBadges}</div>
+          <span>上传时间：${escapeHtml(item.timeText)}</span>
         </div>
       `;
 
       const copyBtn = card.querySelector(".btn-copy-item");
-      copyBtn.addEventListener("click", () => copyMeme(item, copyBtn));
+      const doCopy = (e) => {
+        if (e) e.stopPropagation();
+        copyMeme(item, copyBtn);
+      };
+
+      card.addEventListener("click", doCopy);
+      copyBtn.addEventListener("click", doCopy);
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          doCopy();
+        }
+      });
+
       els.memeList.appendChild(card);
     });
   }
@@ -338,7 +368,7 @@
     try {
       await navigator.clipboard.writeText(item.content);
     } catch {
-      // 本地非 HTTPS 环境下静默兼容
+      // 非 HTTPS 环境下静默兼容
     }
     if (triggerBtn) {
       triggerBtn.textContent = "已复制 ✓";
@@ -346,10 +376,10 @@
         triggerBtn.textContent = "复制";
       }, 900);
     }
-    showToast("已复制到剪贴板");
+    showToast("✓ 复制成功");
   }
 
-  /* ==================== 投稿弹窗控制 ==================== */
+  /* ==================== 弹窗控制 ==================== */
   function openComposer() {
     els.composerModal.hidden = false;
     els.composerTextarea.focus();
@@ -357,70 +387,6 @@
 
   function closeComposer() {
     els.composerModal.hidden = true;
-  }
-
-  /* ==================== 右下角桌宠拖拽与互动 ==================== */
-  function initDesktopPet() {
-    const pet = els.desktopPet;
-    const btn = els.petCharacter;
-    const bubble = els.petBubble;
-
-    const lines = [
-      "晚霞正好，等一条新烂梗～",
-      "按住我可以随便拖到角落里哦",
-      "以后这里可以换成小凪雪碧图帧动画！",
-      "欢迎给霞间凪烂梗库投稿！",
-    ];
-
-    let isPointerDown = false;
-    let moved = false;
-    let startX = 0;
-    let startY = 0;
-    let origLeft = 0;
-    let origTop = 0;
-
-    btn.addEventListener("pointerdown", (e) => {
-      isPointerDown = true;
-      moved = false;
-      startX = e.clientX;
-      startY = e.clientY;
-      const rect = pet.getBoundingClientRect();
-      origLeft = rect.left;
-      origTop = rect.top;
-      btn.setPointerCapture(e.pointerId);
-    });
-
-    btn.addEventListener("pointermove", (e) => {
-      if (!isPointerDown) return;
-      const dx = e.clientX - startX;
-      const dy = e.clientY - startY;
-      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
-        moved = true;
-      }
-      if (!moved) return;
-
-      const maxLeft = window.innerWidth - pet.offsetWidth - 8;
-      const maxTop = window.innerHeight - pet.offsetHeight - 8;
-      const nextLeft = Math.max(8, Math.min(maxLeft, origLeft + dx));
-      const nextTop = Math.max(8, Math.min(maxTop, origTop + dy));
-
-      pet.style.left = `${nextLeft}px`;
-      pet.style.top = `${nextTop}px`;
-      pet.style.right = "auto";
-      pet.style.bottom = "auto";
-    });
-
-    btn.addEventListener("pointerup", () => {
-      isPointerDown = false;
-      if (!moved) {
-        bubble.textContent = lines[Math.floor(Math.random() * lines.length)];
-        bubble.hidden = false;
-        clearTimeout(bubbleTimer);
-        bubbleTimer = setTimeout(() => {
-          bubble.hidden = true;
-        }, 2800);
-      }
-    });
   }
 
   /* ==================== 直播状态指示与轮询 ==================== */
@@ -457,7 +423,7 @@
       const payload = json.data || json;
       applyLiveStatus(Number(payload.live_status) || 0, payload.title || "");
     } catch {
-      // 网络异常时静默保留上一次状态
+      // 静默保留上次状态
     }
   }
 
@@ -488,11 +454,21 @@
   function bindEvents() {
     if (els.composerSub && !IS_HTTP_MODE) {
       els.composerSub.textContent =
-        "本地文件预览模式：提交后仅暂存在当前页面（启动 server.js 即可永久写入数据库）";
+        "本地文件预览模式：提交后仅暂存在当前页面（访问线上网址即可永久写入数据库）";
     }
 
+    // 搜索实时生效 + 表单提交
     els.searchInput.addEventListener("input", (e) => {
       state.search = e.target.value;
+      state.currentPage = 1;
+      renderFilterTags();
+      renderMemeList();
+    });
+
+    els.searchForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      state.search = els.searchInput.value;
+      state.currentPage = 1;
       renderFilterTags();
       renderMemeList();
     });
@@ -501,12 +477,15 @@
       state.search = "";
       state.includedTags.clear();
       state.excludedTags.clear();
+      state.currentPage = 1;
       els.searchInput.value = "";
       renderFilterTags();
       renderMemeList();
     });
 
-    els.btnRandomReroll.addEventListener("click", () => {
+    // 随机卡片：整卡点击复制 + 换一换 + 复制按钮
+    els.btnRandomReroll.addEventListener("click", (e) => {
+      e.stopPropagation();
       if (state.memes.length === 0) {
         showToast("当前烂梗库为空，暂无法抽取");
         return;
@@ -520,14 +499,52 @@
       renderRandomCard();
     });
 
-    els.btnRandomCopy.addEventListener("click", () => {
+    const copyRandom = (e) => {
+      if (e) e.stopPropagation();
       const current = state.memes.find((m) => m.id === state.randomMemeId);
-      if (current) copyMeme(current);
+      if (current) copyMeme(current, els.btnRandomCopy);
+    };
+
+    els.btnRandomCopy.addEventListener("click", copyRandom);
+    els.randomCard.addEventListener("click", copyRandom);
+    els.randomCard.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        copyRandom();
+      }
+    });
+
+    // 分页按钮与页码跳转
+    els.btnPrevPage.addEventListener("click", () => {
+      if (state.currentPage > 1) {
+        state.currentPage -= 1;
+        renderMemeList();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+
+    els.btnNextPage.addEventListener("click", () => {
+      const totalPages = Math.max(1, Math.ceil(getFilteredMemes().length / API_CONFIG.pageSize));
+      if (state.currentPage < totalPages) {
+        state.currentPage += 1;
+        renderMemeList();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    });
+
+    els.pageJumpForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const totalPages = Math.max(1, Math.ceil(getFilteredMemes().length / API_CONFIG.pageSize));
+      const target = Math.max(1, Math.min(totalPages, Number(els.pageJumpInput.value) || 1));
+      state.currentPage = target;
+      renderMemeList();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     });
 
     els.btnClearPreview.addEventListener("click", () => {
       state.memes = [];
       state.randomMemeId = null;
+      state.currentPage = 1;
       renderRandomCard();
       renderMemeList();
       showToast("已恢复为空库状态");
@@ -593,18 +610,19 @@
       } else {
         const now = Date.now();
         state.memes.unshift({
-          id: `preview-${now}`,
+          id: state.memes.length + 1,
           content,
           tags: selectedTags,
           createdAt: now,
           timeText: `${formatTime(now)} 本地预览`,
         });
-        showToast("已添加本地预览（启动 server.js 即可永久入库）");
+        showToast("已添加本地预览（访问线上网址即可永久入库）");
       }
 
       els.composerTextarea.value = "";
       els.composerCharCount.textContent = "0";
       state.composerSelectedTags.clear();
+      state.currentPage = 1;
       renderComposerTags();
       closeComposer();
       renderRandomCard();
@@ -618,7 +636,6 @@
     renderRandomCard();
     renderMemeList();
     bindEvents();
-    initDesktopPet();
     initLiveStatus();
     loadMemesFromDb();
   }
