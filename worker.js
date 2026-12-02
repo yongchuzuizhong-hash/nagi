@@ -2,6 +2,7 @@
  * 霞间凪烂梗库 · Cloudflare Worker 入口（兼容 Workers + Static Assets + D1）
  */
 
+const BILIBILI_UID = "3706998208072555";
 const BILIBILI_ROOM_ID = "1901585491";
 
 const VALID_TAGS = new Set([
@@ -91,36 +92,84 @@ async function handlePostMeme(request, env) {
 }
 
 async function handleLiveStatus() {
-  try {
-    const resp = await fetch(
-      `https://api.live.bilibili.com/room/v1/Room/get_info?room_id=${BILIBILI_ROOM_ID}`,
-      {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
-          Referer: `https://live.bilibili.com/${BILIBILI_ROOM_ID}`,
-        },
-        cf: { cacheTtl: 60, cacheEverything: true },
-      }
-    );
-    const json = await resp.json();
-    const info = json && json.data ? json.data : {};
+  const headers = {
+    "User-Agent":
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    Accept: "application/json, text/plain, */*",
+    "Accept-Language": "zh-CN,zh;q=0.9",
+    Origin: "https://live.bilibili.com",
+    Referer: `https://live.bilibili.com/${BILIBILI_ROOM_ID}`,
+  };
 
-    return jsonResponse(
-      {
-        room_id: Number(BILIBILI_ROOM_ID),
+  // 三路接口依次兜底，避免 Cloudflare 海外节点被单一接口 412 风控
+  const strategies = [
+    async () => {
+      const resp = await fetch(
+        `https://api.live.bilibili.com/room/v1/Room/get_status_info_by_uids?uids[]=${BILIBILI_UID}`,
+        { headers }
+      );
+      if (!resp.ok) return null;
+      const json = await resp.json();
+      const info = json?.code === 0 ? json?.data?.[BILIBILI_UID] : null;
+      if (!info) return null;
+      return {
+        room_id: Number(info.room_id || BILIBILI_ROOM_ID),
         live_status: Number(info.live_status) || 0,
         title: info.title || "",
-      },
-      200,
-      { "Cache-Control": "public, max-age=60" }
-    );
-  } catch {
-    return jsonResponse({
-      room_id: Number(BILIBILI_ROOM_ID),
-      live_status: 0,
-      title: "",
-    });
+        source: "uids",
+      };
+    },
+    async () => {
+      const resp = await fetch(
+        `https://api.live.bilibili.com/xlive/web-room/v1/index/getInfoByRoom?room_id=${BILIBILI_ROOM_ID}`,
+        { headers }
+      );
+      if (!resp.ok) return null;
+      const json = await resp.json();
+      const info = json?.code === 0 ? json?.data?.room_info : null;
+      if (!info) return null;
+      return {
+        room_id: Number(info.room_id || BILIBILI_ROOM_ID),
+        live_status: Number(info.live_status) || 0,
+        title: info.title || "",
+        source: "xlive",
+      };
+    },
+    async () => {
+      const resp = await fetch(
+        `https://api.live.bilibili.com/room/v1/Room/get_info?room_id=${BILIBILI_ROOM_ID}`,
+        { headers }
+      );
+      if (!resp.ok) return null;
+      const json = await resp.json();
+      const info = json?.code === 0 ? json?.data : null;
+      if (!info) return null;
+      return {
+        room_id: Number(info.room_id || BILIBILI_ROOM_ID),
+        live_status: Number(info.live_status) || 0,
+        title: info.title || "",
+        source: "room_info",
+      };
+    },
+  ];
+
+  for (const run of strategies) {
+    try {
+      const result = await run();
+      if (result) {
+        return jsonResponse(result, 200, { "Cache-Control": "public, max-age=45" });
+      }
+    } catch {
+      // 当前接口失败，自动尝试下一路
+    }
   }
+
+  return jsonResponse({
+    room_id: Number(BILIBILI_ROOM_ID),
+    live_status: 0,
+    title: "",
+    source: "fallback",
+  });
 }
 
 export default {
