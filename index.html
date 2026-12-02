@@ -73,8 +73,17 @@
       </div>
     </header>
 
+    <!-- 左侧悬浮页面切换侧栏（1:1 复刻 sbhzm / sb9on0 贴边半圆角导航轨） -->
+    <aside class="side-rail" aria-label="页面切换导航">
+      <button type="button" class="side-rail__btn is-active" data-page="memes">烂梗库</button>
+      <button type="button" class="side-rail__btn" data-page="videos">奶间凪</button>
+      <button type="button" class="side-rail__btn" data-page="quiz">口算测试</button>
+    </aside>
+
     <!-- 主内容区（max-w-6xl = 1152px） -->
     <main class="main-container" aria-label="霞间凪烂梗库">
+      <!-- ==================== 页面 1：烂梗库 ==================== -->
+      <div class="page-view is-active" id="page-memes">
       <!-- 1. 随机一条烂梗卡片（rounded-2xl，整卡可点击复制） -->
       <article class="random-card" id="random-card" role="button" tabindex="0" aria-label="随机一条烂梗，点击可复制">
         <div class="random-card__top">
@@ -154,6 +163,27 @@
           <span>页</span>
         </form>
       </nav>
+      </div>
+
+      <!-- ==================== 页面 2：奶间凪（预留） ==================== -->
+      <div class="page-view" id="page-videos">
+        <section class="empty-card placeholder-page">
+          <span class="tag-pill-static">即将上线</span>
+          <h2 class="empty-card__title">奶间凪</h2>
+          <p class="empty-card__desc">紫发奶龙专属阵地，敬请期待。</p>
+          <button type="button" class="page-btn" data-go-page="memes">返回烂梗库</button>
+        </section>
+      </div>
+
+      <!-- ==================== 页面 3：口算测试（预留） ==================== -->
+      <div class="page-view" id="page-quiz">
+        <section class="empty-card placeholder-page">
+          <span class="tag-pill-static">即将上线</span>
+          <h2 class="empty-card__title">口算测试</h2>
+          <p class="empty-card__desc">口算挑战即将开放，敬请期待。</p>
+          <button type="button" class="page-btn" data-go-page="memes">返回烂梗库</button>
+        </section>
+      </div>
     </main>
   </div>
 

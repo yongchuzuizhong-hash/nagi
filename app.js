@@ -71,6 +71,11 @@
     btnCloseComposer: document.getElementById("btn-close-composer"),
     btnCancelComposer: document.getElementById("btn-cancel-composer"),
     btnSubmitComposer: document.getElementById("btn-submit-composer"),
+    // 侧栏页面切换
+    sideRailBtns: document.querySelectorAll(".side-rail__btn"),
+    pageViews: document.querySelectorAll(".page-view"),
+    goPageBtns: document.querySelectorAll("[data-go-page]"),
+    brandLink: document.querySelector(".brand"),
     // 品牌头像 & Toast
     siteFavicon: document.getElementById("site-favicon"),
     brandAvatar: document.getElementById("brand-avatar"),
@@ -632,12 +637,57 @@
     });
   }
 
+  /* ==================== 侧栏页面切换 ==================== */
+  function initSideRail() {
+    const PAGE_TITLES = {
+      memes: "霞间凪烂梗库",
+      videos: "奶间凪 · 霞间凪烂梗库",
+      quiz: "口算测试 · 霞间凪烂梗库",
+    };
+
+    function switchPage(pageId) {
+      if (!PAGE_TITLES[pageId]) return;
+      els.sideRailBtns.forEach((btn) => {
+        btn.classList.toggle("is-active", btn.dataset.page === pageId);
+      });
+      els.pageViews.forEach((view) => {
+        view.classList.toggle("is-active", view.id === `page-${pageId}`);
+      });
+      document.title = PAGE_TITLES[pageId];
+      if (window.location.hash !== `#${pageId}`) {
+        history.replaceState(null, "", `#${pageId}`);
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    els.sideRailBtns.forEach((btn) => {
+      btn.addEventListener("click", () => switchPage(btn.dataset.page));
+    });
+
+    els.goPageBtns.forEach((btn) => {
+      btn.addEventListener("click", () => switchPage(btn.dataset.goPage));
+    });
+
+    if (els.brandLink) {
+      els.brandLink.addEventListener("click", (e) => {
+        e.preventDefault();
+        switchPage("memes");
+      });
+    }
+
+    const initialHash = window.location.hash.replace("#", "");
+    if (PAGE_TITLES[initialHash]) {
+      switchPage(initialHash);
+    }
+  }
+
   function init() {
     renderFilterTags();
     renderComposerTags();
     renderRandomCard();
     renderMemeList();
     bindEvents();
+    initSideRail();
     initAvatarSwitch();
     loadMemesFromDb();
   }
