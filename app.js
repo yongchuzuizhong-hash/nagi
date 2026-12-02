@@ -73,7 +73,9 @@
     btnCloseComposer: document.getElementById("btn-close-composer"),
     btnCancelComposer: document.getElementById("btn-cancel-composer"),
     btnSubmitComposer: document.getElementById("btn-submit-composer"),
-    // 直播状态 & Toast
+    // 品牌头像 & 直播状态 & Toast
+    siteFavicon: document.getElementById("site-favicon"),
+    brandAvatar: document.getElementById("brand-avatar"),
     liveStatusPill: document.getElementById("live-status-pill"),
     liveStatusText: document.getElementById("live-status-text"),
     toast: document.getElementById("toast"),
@@ -630,12 +632,78 @@
     });
   }
 
+  /* ==================== 顶栏头像右键切换彩蛋 ==================== */
+  function initAvatarSwitch() {
+    const avatar = els.brandAvatar;
+    if (!avatar) return;
+
+    const AVATARS = [
+      {
+        id: "default",
+        src: "./avatar.jpg",
+        alt: "霞间凪头像",
+        toast: "已切回原版霞间凪头像",
+      },
+      {
+        id: "nailong",
+        src: "./avatar-nailong.jpg",
+        alt: "奶龙霞间凪头像",
+        toast: "已切换为奶龙霞间凪头像 🦖",
+      },
+    ];
+
+    // 预加载两张头像，切换零闪烁
+    AVATARS.forEach((item) => {
+      const preload = new Image();
+      preload.src = item.src;
+    });
+
+    let index = 0;
+    try {
+      const saved = localStorage.getItem("nagi_avatar_mode");
+      const found = AVATARS.findIndex((item) => item.id === saved);
+      if (found >= 0) index = found;
+    } catch {
+      // 忽略存储限制
+    }
+
+    function applyAvatar(nextIndex, announce = false) {
+      index = nextIndex % AVATARS.length;
+      const current = AVATARS[index];
+      avatar.src = current.src;
+      avatar.alt = current.alt;
+      if (els.siteFavicon) {
+        els.siteFavicon.href = current.src;
+      }
+      try {
+        localStorage.setItem("nagi_avatar_mode", current.id);
+      } catch {
+        // 忽略
+      }
+      if (announce) {
+        avatar.classList.remove("is-switching");
+        void avatar.offsetWidth;
+        avatar.classList.add("is-switching");
+        showToast(current.toast);
+      }
+    }
+
+    applyAvatar(index, false);
+
+    avatar.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      applyAvatar(index + 1, true);
+    });
+  }
+
   function init() {
     renderFilterTags();
     renderComposerTags();
     renderRandomCard();
     renderMemeList();
     bindEvents();
+    initAvatarSwitch();
     initLiveStatus();
     loadMemesFromDb();
   }
