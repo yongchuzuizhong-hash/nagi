@@ -5,5 +5,12 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "nagi-memes",
+      "database_id": "5e3564d7-e69d-40ab-bf26-4507f609433c"
+    }
+  ]
 }
