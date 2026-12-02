@@ -193,76 +193,26 @@ a {
   border-color: var(--accent-border);
 }
 
-/* 直播状态胶囊 */
+/* 直播间直达按钮 */
 .live-pill {
   height: 42px;
   padding: 0 14px;
   border-radius: 10px;
   border: 1px solid var(--border-card);
   background: rgba(255, 255, 255, 0.92);
-  color: var(--text-sub);
-  font-size: 13px;
+  color: var(--accent-deep);
+  font-size: 14px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
 }
 
 .live-pill:hover {
   transform: translateY(-1px);
-  background: #ffffff;
+  background: var(--accent-soft);
   border-color: var(--accent-border);
-}
-
-.live-dot {
-  position: relative;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #b5adc5;
-  flex-shrink: 0;
-}
-
-.live-pill[data-live-status="live"] {
-  background: #fff1ee;
-  border-color: #f3b5a7;
-  color: #cf4632;
-}
-
-.live-pill[data-live-status="live"] .live-dot {
-  background: #e54834;
-}
-
-.live-pill[data-live-status="live"] .live-dot::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  border: 2px solid rgba(229, 72, 52, 0.55);
-  animation: livePulse 1.8s ease-out infinite;
-}
-
-.live-pill[data-live-status="round"] {
-  background: #eaf3fa;
-  border-color: #b7d3ec;
-  color: #3f76a8;
-}
-
-.live-pill[data-live-status="round"] .live-dot {
-  background: #4d86b8;
-}
-
-@keyframes livePulse {
-  0% {
-    transform: scale(0.75);
-    opacity: 0.9;
-  }
-  70%,
-  100% {
-    transform: scale(1.75);
-    opacity: 0;
-  }
 }
 
 .btn-upload {

@@ -8,8 +8,6 @@
 
   const API_CONFIG = {
     memesUrl: IS_HTTP_MODE ? "/api/memes" : "",
-    liveStatusUrl: IS_HTTP_MODE ? "/api/live-status" : "",
-    pollIntervalMs: 60000,
     pageSize: 20,
   };
 
@@ -73,11 +71,9 @@
     btnCloseComposer: document.getElementById("btn-close-composer"),
     btnCancelComposer: document.getElementById("btn-cancel-composer"),
     btnSubmitComposer: document.getElementById("btn-submit-composer"),
-    // 品牌头像 & 直播状态 & Toast
+    // 品牌头像 & Toast
     siteFavicon: document.getElementById("site-favicon"),
     brandAvatar: document.getElementById("brand-avatar"),
-    liveStatusPill: document.getElementById("live-status-pill"),
-    liveStatusText: document.getElementById("live-status-text"),
     toast: document.getElementById("toast"),
   };
 
@@ -128,7 +124,7 @@
         timeText: formatTime(Number(item.createdAt) || Date.now()),
       }));
     } catch {
-      showToast("数据库连接失败，请确认已启动服务");
+      showToast("数据加载失败，请稍后刷新重试");
     } finally {
       state.loading = false;
       renderRandomCard();
@@ -391,69 +387,6 @@
     els.composerModal.hidden = true;
   }
 
-  /* ==================== 直播状态指示与轮询 ==================== */
-  function applyLiveStatus(statusCode, liveTitle = "") {
-    if (!els.liveStatusPill || !els.liveStatusText) return;
-
-    if (statusCode === 1) {
-      els.liveStatusPill.dataset.liveStatus = "live";
-      const shortTitle =
-        liveTitle && liveTitle.length > 10 ? `${liveTitle.slice(0, 10)}…` : liveTitle;
-      els.liveStatusText.textContent = shortTitle ? `直播中 · ${shortTitle}` : "直播中";
-      els.liveStatusPill.title = liveTitle
-        ? `正在直播：${liveTitle}（点击前往直播间）`
-        : "正在直播中，点击前往直播间";
-    } else if (statusCode === 2) {
-      els.liveStatusPill.dataset.liveStatus = "round";
-      els.liveStatusText.textContent = "轮播中";
-      els.liveStatusPill.title = liveTitle
-        ? `轮播中：${liveTitle}`
-        : "直播间轮播中，点击前往";
-    } else {
-      els.liveStatusPill.dataset.liveStatus = "offline";
-      els.liveStatusText.textContent = "未开播";
-      els.liveStatusPill.title = API_CONFIG.liveStatusUrl
-        ? "当前未开播，点击前往直播间"
-        : "当前未开播（右键可切换预览直播状态样式）";
-    }
-  }
-
-  async function fetchLiveStatus() {
-    if (!API_CONFIG.liveStatusUrl) return;
-    try {
-      const res = await fetch(API_CONFIG.liveStatusUrl, { cache: "no-store" });
-      if (!res.ok) return;
-      const json = await res.json();
-      const payload = json.data || json;
-      applyLiveStatus(Number(payload.live_status) || 0, payload.title || "");
-    } catch {
-      // 静默保留上次状态
-    }
-  }
-
-  function initLiveStatus() {
-    if (!els.liveStatusPill) return;
-
-    if (API_CONFIG.liveStatusUrl) {
-      fetchLiveStatus();
-      setInterval(fetchLiveStatus, API_CONFIG.pollIntervalMs);
-      return;
-    }
-
-    const previewCycle = [0, 1, 2];
-    let previewIndex = 0;
-    applyLiveStatus(0);
-
-    els.liveStatusPill.addEventListener("contextmenu", (e) => {
-      e.preventDefault();
-      previewIndex = (previewIndex + 1) % previewCycle.length;
-      const nextCode = previewCycle[previewIndex];
-      const labels = { 0: "未开播", 1: "直播中", 2: "轮播中" };
-      applyLiveStatus(nextCode, nextCode === 1 ? "界面样式预览" : "");
-      showToast(`已切换预览状态：${labels[nextCode]}`);
-    });
-  }
-
   /* ==================== 事件绑定与初始化 ==================== */
   function bindEvents() {
     if (els.composerSub && !IS_HTTP_MODE) {
@@ -706,7 +639,6 @@
     renderMemeList();
     bindEvents();
     initAvatarSwitch();
-    initLiveStatus();
     loadMemesFromDb();
   }
 
