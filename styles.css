@@ -41,7 +41,7 @@
   --shadow-item: 0 4px 10px rgba(72, 56, 118, 0.07);
   --shadow-float: 0 12px 30px rgba(58, 43, 98, 0.16);
 
-  --font-title: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Georgia, serif;
+  --font-title: "ZCOOL XiaoWei", "STSong", "Songti SC", "PingFang SC", Georgia, serif;
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
 }
 
@@ -157,11 +157,15 @@ a {
 .brand__title {
   margin: 0;
   font-family: var(--font-title);
-  font-size: clamp(1.55rem, 3.2vw, 2.35rem);
-  font-weight: 700;
+  font-size: clamp(1.75rem, 3.6vw, 2.65rem);
+  font-weight: 400;
   line-height: 1.1;
-  letter-spacing: 0.03em;
-  color: var(--accent-deep);
+  letter-spacing: 0.08em;
+  background: linear-gradient(135deg, #544098 0%, #836bc9 55%, #5b89c4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 6px rgba(108, 89, 181, 0.16));
 }
 
 .site-header__actions {
