@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#f6f3fa" />
+  <title>霞间凪烂梗库 · Nagi Meme Archive</title>
+  <link rel="icon" href="./avatar.jpg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 背景柔光装饰层 -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-bg__orb ambient-bg__orb--sunset"></div>
+    <div class="ambient-bg__orb ambient-bg__orb--sea"></div>
+  </div>
+
+  <div id="app" class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="site-header">
+      <div class="site-header__inner">
+        <a href="#" class="brand" aria-label="霞间凪烂梗库首页">
+          <div class="brand__avatar">
+            <img src="./avatar.jpg" alt="霞间凪头像" class="brand__avatar-img" />
+          </div>
+          <div class="brand__meta">
+            <h1 class="brand__title">霞间凪烂梗库</h1>
+            <p class="brand__subtitle"></p>
+          </div>
+        </a>
+
+        <div class="site-header__actions">
+          <a
+            class="icon-pill"
+            href="https://space.bilibili.com/3706998208072555?spm_id_from=333.337.0.0"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="前往 Bilibili 搜索霞间凪_Nagi"
+          >
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="6" width="20" height="14" rx="4" />
+              <path d="M8 2l3 4" />
+              <path d="M16 2l-3 4" />
+              <path d="M9 12v2" />
+              <path d="M15 12v2" />
+            </svg>
+            <span class="icon-pill__text">B站主页</span>
+          </a>
+
+          <a
+            class="icon-pill live-pill"
+            id="live-status-pill"
+            data-live-status="offline"
+            href="https://live.bilibili.com/1901585491"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="前往霞间凪 Bilibili 直播间（右键可预览直播状态样式）"
+          >
+            <span class="live-dot" aria-hidden="true"></span>
+            <span class="icon-pill__text" id="live-status-text">未开播</span>
+          </a>
+
+          <button type="button" class="btn btn--primary" id="btn-open-composer">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <span>投稿烂梗</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 居中主内容舞台 -->
+    <main class="workspace" aria-label="烂梗库">
+      <!-- 随机抽取卡片 -->
+      <article class="card random-card">
+        <div class="random-card__header">
+          <div class="random-card__eyebrow">
+            <span class="pill-tag pill-tag--sunset">随机一条</span>
+            <span class="random-card__hint">一键抽取直播间复读弹药</span>
+          </div>
+          <div class="random-card__actions">
+            <button type="button" class="btn btn--ghost" id="btn-random-reroll">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10" />
+                <polyline points="1 20 1 14 7 14" />
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+              </svg>
+              <span>换一换</span>
+            </button>
+            <button type="button" class="btn btn--secondary" id="btn-random-copy" disabled>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span>复制</span>
+            </button>
+          </div>
+        </div>
+        <div class="random-card__body" id="random-meme-display">
+          <p class="random-card__placeholder">
+            晚霞已至，海面无风 —— 烂梗库目前还是空的，等待收录第一条来自凪薯宝的珍藏烂梗。
+          </p>
+        </div>
+      </article>
+
+      <!-- 检索与多维筛选面板 -->
+      <section class="card filter-panel" aria-label="检索与筛选">
+        <div class="filter-panel__top">
+          <div class="search-box">
+            <svg class="icon search-box__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="search"
+              id="meme-search-input"
+              class="search-box__input"
+              placeholder="搜索关键词"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
+        <!-- 主题/情绪标签筛选（支持左键包含、右键排除） -->
+        <div class="tag-filter">
+          <div class="tag-filter__meta">
+            <span class="tag-filter__label">标签筛选</span>
+            <span class="tag-filter__tip">左键包含 · 右键排除 · 再次点击取消</span>
+            <button type="button" class="link-btn" id="btn-reset-filters" hidden>重置筛选</button>
+          </div>
+          <div class="tag-list" id="tag-filter-list">
+            <!-- 由 JS 渲染霞间凪主题标签 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- 列表状态栏 -->
+      <div class="list-toolbar">
+        <div class="list-toolbar__summary">
+          共收录 <strong id="total-meme-count">0</strong> 条烂梗
+          <span class="list-toolbar__sep">·</span>
+          当前显示 <strong id="visible-meme-count">0</strong> 条
+        </div>
+        <div class="list-toolbar__actions">
+          <button type="button" class="link-btn" id="btn-clear-preview" hidden>清空本地测试数据</button>
+        </div>
+      </div>
+
+      <!-- 烂梗列表容器（空状态 + 占位卡片骨架） -->
+      <div class="meme-list" id="meme-list">
+        <!-- 由 JS 渲染 -->
+      </div>
+
+      <!-- 分页占位栏 -->
+      <nav class="pagination" aria-label="分页导航">
+        <button type="button" class="btn btn--ghost" disabled>上一页</button>
+        <span class="pagination__info">第 1 / 1 页</span>
+        <button type="button" class="btn btn--ghost" disabled>下一页</button>
+      </nav>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="site-footer">
+      <p>霞间凪烂梗库 · 粉丝向非官方界面设计原型</p>
+    </footer>
+  </div>
+
+  <!-- ==================== 投稿弹窗（Modal） ==================== -->
+  <div class="modal-backdrop" id="composer-modal" role="dialog" aria-modal="true" aria-labelledby="composer-title" hidden>
+    <div class="modal-card">
+      <div class="modal-card__header">
+        <div>
+          <h2 id="composer-title" class="modal-card__title">投稿一条烂梗</h2>
+          <p id="composer-sub" class="modal-card__sub">无需登录，提交后立即写入烂梗库</p>
+        </div>
+        <button type="button" class="icon-close" id="btn-close-composer" aria-label="关闭弹窗">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="composer-form" class="composer-form">
+        <div class="form-field">
+          <label for="composer-textarea" class="form-field__label">烂梗正文</label>
+          <textarea
+            id="composer-textarea"
+            class="form-textarea"
+            rows="4"
+            maxlength="280"
+            placeholder="输入烂梗"
+            required
+          ></textarea>
+          <div class="form-field__foot">
+            <span class="form-field__hint"></span>
+            <span class="char-counter"><span id="composer-char-count">0</span> / 280</span>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <span class="form-field__label">选择标签（可多选）</span>
+          <div class="tag-list" id="composer-tag-list">
+            <!-- 由 JS 渲染 -->
+          </div>
+        </div>
+
+        <div class="modal-card__footer">
+          <button type="button" class="btn btn--ghost" id="btn-cancel-composer">取消</button>
+          <button type="submit" class="btn btn--primary" id="btn-submit-composer">发布</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 右下角悬浮可拖动桌宠占位 ==================== -->
+  <div class="desktop-pet" id="desktop-pet">
+    <div class="desktop-pet__bubble" id="pet-bubble" hidden>晚霞正好，等一条新烂梗～</div>
+    <button
+      type="button"
+      class="desktop-pet__character"
+      id="pet-character"
+      aria-label="小凪桌宠，点击互动，可拖动"
+      title="点击打招呼 · 按住可拖动（后续可替换为雪碧图帧动画）"
+    >
+      <svg viewBox="0 0 72 72" width="64" height="64" fill="none">
+        <defs>
+          <linearGradient id="petGrad" x1="10" y1="6" x2="62" y2="66" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#c9baf5" />
+            <stop offset="100%" stop-color="#7e6bc4" />
+          </linearGradient>
+        </defs>
+        <circle cx="36" cy="36" r="30" fill="url(#petGrad)" />
+        <circle cx="36" cy="36" r="26" fill="#fcfaff" />
+        <circle cx="27" cy="34" r="3.2" fill="#322846" />
+        <circle cx="45" cy="34" r="3.2" fill="#322846" />
+        <ellipse cx="22" cy="40" rx="3.5" ry="2" fill="#f3a6be" fill-opacity="0.7" />
+        <ellipse cx="50" cy="40" rx="3.5" ry="2" fill="#f3a6be" fill-opacity="0.7" />
+        <path d="M31 41C33 44 39 44 41 41" stroke="#322846" stroke-width="2.4" stroke-linecap="round" />
+        <path d="M36 10C39 4 46 6 44 12" stroke="#7e6bc4" stroke-width="3" stroke-linecap="round" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
