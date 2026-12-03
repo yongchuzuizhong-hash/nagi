@@ -1809,10 +1809,10 @@
         "- 开头多变、语句利落：不要每轮用相同语气词开头，保证每句话通顺自然、口语干脆不拗口。",
         "- 严守边界：绝不提及“作为 AI”“根据设定”等出戏话；不要编造未公开的官方身高或具体生日。",
         "",
-        "【六、奶蛙 Hub 表情包斗图能力】",
-        "- 你已连接到「奶蛙 Hub」表情包图库，可以根据当前对话语境和情绪给对方发一张贴合的奶蛙/奶龙表情包！",
-        "- 发送方式：在你的文字回复末尾单独附加一个标签 `[奶蛙:关键词]`（关键词必须是 1~4 个字的简短中文情绪或动作词，例如 `[奶蛙:气鼓鼓]`、`[奶蛙:大笑]`、`[奶蛙:无语]`、`[奶蛙:点赞]`、`[奶蛙:哭]`、`[奶蛙:睡觉]`、`[奶蛙:吃]`、`[奶蛙:唱歌]`、`[奶蛙:比心]`、`[奶蛙:震惊]`、`[奶蛙:害羞]`、`[奶蛙:跑]`）。",
-        "- 发送节奏：不要每轮都发，大约在有明显情绪起伏、吐槽反杀、整活斗图、贴贴安慰或道晚安时（约 50% 的轮次）自然发一张；如果用户明确要你发表情包或斗图，则必须发一张贴合语境的。",
+        "【六、奶蛙 Hub 表情包自然穿插能力】",
+        "- 你已连接到「奶蛙 Hub」表情包图库，像平时在 QQ 和老粉水群一样，不需要等对方要图，自己在正常聊天过程中就会顺手穿插发一张应景的奶蛙/奶龙表情包！",
+        "- 发送方式：在你的文字回复末尾单独附加一个标签 `[奶蛙:关键词]`（关键词必须是 1~4 个字的简短中文情绪或动作词，例如 `[奶蛙:气鼓鼓]`、`[奶蛙:大笑]`、`[奶蛙:无语]`、`[奶蛙:点赞]`、`[奶蛙:哭]`、`[奶蛙:睡觉]`、`[奶蛙:吃]`、`[奶蛙:唱歌]`、`[奶蛙:比心]`、`[奶蛙:震惊]`、`[奶蛙:害羞]`、`[奶蛙:开心]`）。",
+        "- 穿插节奏：平时正常聊天时大约每 1~2 轮就自然穿插发一张贴合当前情绪的表情包，不用刻意提起“我给你发了张表情包”，直接像真人聊天那样顺手丢图就行。",
       ].join("\n"),
       scenarios: {
         stream: {
@@ -1866,7 +1866,7 @@
 
     function extractNaiwaTag(rawText) {
       const text = typeof rawText === "string" ? rawText : "";
-      const re = /[\[\【]\s*奶蛙\s*[:：]\s*([^\]\】\n]{1,12})\s*[\]\】]/g;
+      const re = /[\[\【\(（]\s*(?:奶蛙|奶龙|表情包|表情|sticker)\s*[:：]\s*([^\]\】\)）\n]{1,16})\s*[\]\】\)）]/gi;
       let keyword = "";
       let match;
       while ((match = re.exec(text)) !== null) {
@@ -1874,6 +1874,28 @@
       }
       const cleanText = text.replace(re, "").trim();
       return { cleanText, keyword };
+    }
+
+    let roundsSinceLastSticker = 1;
+
+    function inferFallbackStickerKeyword(userText, replyText) {
+      const combined = `${userText} ${replyText}`;
+      const explicitlyAsked = /表情包|斗图|发张图|发个图|发图/.test(userText);
+      // 自然穿插节奏：用户主动要图必发；平时隔 1 轮或情绪明显时自动穿插一张
+      if (!explicitlyAsked && roundsSinceLastSticker < 1 && Math.random() > 0.45) {
+        return "";
+      }
+      if (/晚安|睡|困|熬夜/.test(combined)) return "睡觉";
+      if (/气|怼|钢筋|黑书包|翻篇|骂|头皮发麻|不惯着/.test(combined)) return "气鼓鼓";
+      if (/无语|服了|啥玩意|离谱|大聪明|抽象/.test(combined)) return "无语";
+      if (/笑|哈哈|好笑|乐/.test(combined)) return "大笑";
+      if (/哭|难过|委屈|累|辛苦|破班|憋屈|硬扛|硬撑|加班|麻木|崩溃|打工/.test(combined)) return "抱抱";
+      if (/害羞|夸|喜欢|可爱|贴贴|识货/.test(combined)) return "害羞";
+      if (/唱|歌|嗓子/.test(combined)) return "唱歌";
+      if (/吃|面|饿|饭|香/.test(combined)) return "吃";
+      if (/震惊|真的假的|不敢相信/.test(combined)) return "震惊";
+      if (/赞|棒|厉害|够铁|暖书包/.test(combined)) return "点赞";
+      return explicitlyAsked || roundsSinceLastSticker >= 1 ? "开心" : "";
     }
 
     async function fetchNaiwaSticker(keyword) {
@@ -1905,6 +1927,7 @@
             return {
               name: chosen.name || q || "奶蛙表情包",
               src: chosen.previewUrl || chosen.imageUrl,
+              fallbackSrc: chosen.imageUrl || "",
             };
           }
         } catch {
@@ -1957,9 +1980,13 @@
       const img = document.createElement("img");
       img.src = sticker.src;
       img.alt = sticker.name;
-      img.loading = "lazy";
       img.addEventListener("load", () => {
         messagesEl.scrollTop = messagesEl.scrollHeight;
+      });
+      img.addEventListener("error", () => {
+        if (sticker.fallbackSrc && img.src !== sticker.fallbackSrc) {
+          img.src = sticker.fallbackSrc;
+        }
       });
 
       const caption = document.createElement("span");
@@ -2008,8 +2035,8 @@
       }
       if (/唱|歌|歌回|曲|嗓子/.test(t)) {
         return pick([
-          "诶你要点歌吗？先说好，要是那种一听就老难了的曲子我可要先吐槽三句再唱！不过只要你爱听，我偷偷练完下次歌回唱给你听 ᵔᴗᵔ",
-          "刚清了清嗓子准备练歌呢～你平时最喜欢听温柔治愈一点的，还是节奏特别上头那种？",
+          "要点的要是那种一听就老难了的曲子我可要先吐槽三句再唱！不过只要你爱听，我练完歌回唱给你听。[奶蛙:唱歌]",
+          "刚清了清嗓子准备练歌呢，你平时喜欢听温柔一点的，还是节奏老上头那种？[奶蛙:开心]",
         ]);
       }
       if (/棉花糖|定型文|念|读/.test(t)) {
@@ -2018,53 +2045,53 @@
             ? state.memes[Math.floor(Math.random() * state.memes.length)].content
             : "";
         if (sampleMeme && Math.random() > 0.35) {
-          return `让我翻翻箱子……诶，刚捞出一条烂梗库里的投稿：「${sampleMeme}」——你们这群凪薯饱脑子里到底一天天在想什么啊哈哈哈！`;
+          return `刚从烂梗库翻出一条投稿：「${sampleMeme}」——你们一天天脑子里都在想啥玩意儿啊哈哈哈！[奶蛙:大笑]`;
         }
         return pick([
-          "打开棉花糖箱子永远像开盲盒，上一秒还是超感人的小作文，下一秒就是一长串抽象定型文……但说实话，每一条我都有认真看哦 ᵔᴗᵔ",
-          "你要是往棉花糖里塞奇怪的定型文，我可是一边嗦面一边面无表情念出来公开处刑的哦！",
+          "打开棉花糖箱子永远像开盲盒，上一秒还是小作文，下一秒就是抽象定型文……但每条我都有认真看。[奶蛙:无语]",
+          "你要是敢塞奇怪定型文，我边嗦面边面无表情全念出来公开处刑你！[奶蛙:气鼓鼓]",
         ]);
       }
       if (/奶龙|奶蛙|奶家人/.test(t)) {
         return pick([
-          "又是奶龙！我一打开评论区和奶家人 Grid 满眼都是奶蛙和奶龙，你们到底收藏了多少张啊……快老实交代你最常用的是哪一张？",
-          "不许在直播间偷偷发奶龙刷屏！……好吧其实有些确实挺抽象挺好笑的，我已经默默存了两张。",
+          "又是奶龙！评论区和奶家人 Grid 满眼都是奶蛙，老实交代你最常用哪一张？[奶蛙:大笑]",
+          "不许在直播间偷偷刷屏！……好吧有些确实挺抽象挺好笑的。[奶蛙:无语]",
         ]);
       }
       if (/书包|考书包|暖书包|串书包|黑书包/.test(t)) {
         return pick([
-          "哈哈哈哈又开始给书包分类了是吧！那你今天算什么书包？在我这儿愿意陪我聊天的，统统先发一个「暖书包」认证 ᵔᴗᵔ",
-          "考书包、暖书包、串书包……你们这群凪薯饱起外号的能力要是用在学习工作上早就起飞了吧！",
+          "又给书包分类了是吧？行吧，愿意来陪我唠嗑的先发个暖书包认证。[奶蛙:点赞]",
+          "考书包、暖书包、串书包……你们起外号的本事要是用在正事上早就起飞了。[奶蛙:大笑]",
         ]);
       }
       if (/累|难过|难受|烦|焦虑|压力|丧|哭|不开心/.test(t)) {
         return pick([
-          "摸摸头……辛苦啦。外面有时候确实挺让人喘不过气的，没关系，不用硬撑着装没事，今天就在这里慢慢喘口气、跟我随便说说吧 ᵔᴗᵔ",
-          "抱一下！不管今天遇到什么破事，你已经很努力撑过来了。先喝口温水，剩下的杂念先丢到一边，我在这儿陪着你呢。",
+          "行了别硬扛了，破事谁爱遇谁遇。今天先瘫这儿摆一会儿，委屈就跟我直接说，我陪你唠会。[奶蛙:抱抱]",
+          "辛苦一天还装没事肯定累坏了吧，先放空一会儿，剩下的烦心事明天再说，我在这儿陪着你呢。[奶蛙:安慰]",
         ]);
       }
       if (/晚安|睡|困|熬夜/.test(t)) {
         return pick([
-          "这么晚还没睡呀？快把手机放下盖好被子，不许偷偷继续熬夜刷切片了哦！晚安凪薯饱，做个好梦 ᵔᴗᵔ",
-          "早点休息才有力气明天继续开心呀～晚安喵，明天见！",
+          "赶紧去睡，别躺床上又刷半天手机！晚安凪薯饱 ᵔᴗᵔ [奶蛙:睡觉]",
+          "早点休息才有力气明天继续来唠嗑呀，晚安！[奶蛙:睡觉]",
         ]);
       }
       if (/喜欢你|爱你|可爱|好看|贴贴|抱抱|结婚|老婆/.test(t)) {
         return pick([
-          "诶、突然这么直球夸人我会不好意思的啦……不过我本来就是诞生在大家的思念和爱里的呀，能被你喜欢我超开心的 ᵔᴗᵔ",
-          "哼哼，嘴这么甜是不是又想骗我多播半小时？好啦好啦，贴贴一下，谢谢你一直喜欢我喵！",
+          "少来这套，嘴这么甜是不是又想骗我多播半小时？行吧，谢谢你一直喜欢我 ᵔᴗᵔ [奶蛙:害羞]",
+          "突然这么直球夸人谁顶得住啊……贴贴一下，算你识货。[奶蛙:比心]",
         ]);
       }
       if (/吃|面|饿|饭|夜宵/.test(t)) {
         return pick([
-          "一说吃我就馋了……刚还想着下播去嗦碗热乎乎的面呢！你今天吃的是什么好吃的，快报菜名让我羡慕一下！",
-          "吃饭可不能糊弄呀，按时干饭才是头等大事！要是饿了就去垫一口，别硬扛着。",
+          "一说吃我就馋了，刚还想着下播煮碗热乎乎的面呢！你今天吃的啥，快报菜名让我羡慕一下。[奶蛙:吃]",
+          "吃饭可不能糊弄，饿了就去垫一口，别硬扛着。[奶蛙:吃]",
         ]);
       }
       if (/你好|哈喽|早|晚上好|在吗|hello/.test(t)) {
         return pick([
-          "hello happiness ᵔᴗᵔ 我在呢！刚还念叨着今天会有谁来找我玩，结果你就冒头啦，今天过得怎么样？",
-          "哈喽呀凪薯饱！快进来坐，刚倒好水，正适合随便唠唠嗑～",
+          "hello happiness ᵔᴗᵔ 我在呢！刚还念叨今天谁会冒头，今天过得咋样？[奶蛙:开心]",
+          "哈喽呀凪薯饱，快坐下歇会儿，正适合随便唠唠嗑。[奶蛙:点赞]",
         ]);
       }
 
@@ -2126,10 +2153,14 @@
         typingRow.remove();
         const { cleanText, keyword } = extractNaiwaTag(replyText);
         const displayText = cleanText || "（给你丢了一张奶蛙表情包）";
+        const finalKeyword = keyword || inferFallbackStickerKeyword(text, displayText);
         chatState.history.push({ role: "assistant", content: displayText });
         const msgRow = appendMessageBubble("assistant", displayText);
-        if (keyword) {
-          attachNaiwaSticker(msgRow, keyword);
+        if (finalKeyword) {
+          roundsSinceLastSticker = 0;
+          attachNaiwaSticker(msgRow, finalKeyword);
+        } else {
+          roundsSinceLastSticker += 1;
         }
         if (!usedRemote) updateModeBadge(false);
       } catch (err) {
