@@ -8,6 +8,7 @@
 
   const API_CONFIG = {
     memesUrl: IS_HTTP_MODE ? "/api/memes" : "",
+    naiwahubSearchUrl: IS_HTTP_MODE ? "/api/naiwahub/search" : "",
     pageSize: 20,
   };
 
@@ -80,6 +81,36 @@
     siteFavicon: document.getElementById("site-favicon"),
     brandAvatar: document.getElementById("brand-avatar"),
     toast: document.getElementById("toast"),
+    // 奶家人 Grid（LAPLACE 风格）
+    nlGridTitle: document.getElementById("nl-grid-title"),
+    nlGrid: document.getElementById("nl-grid"),
+    nlOptExtended: document.getElementById("nl-opt-extended"),
+    nlOptHideName: document.getElementById("nl-opt-hide-name"),
+    nlOptSquare: document.getElementById("nl-opt-square"),
+    btnNlGenerate: document.getElementById("btn-nl-generate"),
+    // 填格弹窗
+    nlCellModal: document.getElementById("nl-cell-modal"),
+    nlCellModalTitle: document.getElementById("nl-cell-modal-title"),
+    btnCloseNlCell: document.getElementById("btn-close-nl-cell"),
+    nlSourceTabs: document.querySelectorAll("[data-nl-source]"),
+    paneNlNaiwahub: document.getElementById("pane-nl-naiwahub"),
+    paneNlLocal: document.getElementById("pane-nl-local"),
+    nlHubQuery: document.getElementById("nl-hub-query"),
+    btnNlHubSearch: document.getElementById("btn-nl-hub-search"),
+    nlHubStatus: document.getElementById("nl-hub-status"),
+    nlHubGrid: document.getElementById("nl-hub-grid"),
+    nlNameLockBadge: document.getElementById("nl-name-lock-badge"),
+    nlCellForm: document.getElementById("nl-cell-form"),
+    nlCellFile: document.getElementById("nl-cell-file"),
+    nlCellPreview: document.getElementById("nl-cell-preview"),
+    nlCellUploadTip: document.getElementById("nl-cell-upload-tip"),
+    nlCellName: document.getElementById("nl-cell-name"),
+    btnNlCellClear: document.getElementById("btn-nl-cell-clear"),
+    // 导出图片弹窗
+    nlExportModal: document.getElementById("nl-export-modal"),
+    btnCloseNlExport: document.getElementById("btn-close-nl-export"),
+    nlExportImg: document.getElementById("nl-export-img"),
+    btnNlDownload: document.getElementById("btn-nl-download"),
   };
 
   let toastTimer = null;
@@ -641,7 +672,7 @@
   function initSideRail() {
     const PAGE_TITLES = {
       memes: "霞间凪烂梗库",
-      videos: "奶间凪 · 霞间凪烂梗库",
+      nailong: "奶家人个人喜好表 · 霞间凪烂梗库",
       quiz: "口算测试 · 霞间凪烂梗库",
     };
 
@@ -679,6 +710,584 @@
     if (PAGE_TITLES[initialHash]) {
       switchPage(initialHash);
     }
+
+    window.addEventListener("hashchange", () => {
+      const nextHash = window.location.hash.replace("#", "");
+      if (PAGE_TITLES[nextHash]) {
+        switchPage(nextHash);
+      }
+    });
+  }
+
+  /* ==================== 奶家人 Grid（模仿 LAPLACE Grid） ==================== */
+  function initNailongGrid() {
+    if (!els.nlGrid) return;
+
+    const DEFAULT_LABELS = [
+      // 基础 15 格（5×3）
+      "入坑奶龙",
+      "最喜欢",
+      "最常用",
+      "最抽象",
+      "最呆萌",
+      "最暴走",
+      "最治愈",
+      "最生草",
+      "最想安利",
+      "最佳表情包",
+      "最逆天",
+      "最像本尊",
+      "最常发",
+      "最出圈",
+      "最离谱",
+      // 扩展版额外 10 格（共 25 格 5×5）
+      "最电波",
+      "最可爱",
+      "最欠揍",
+      "最无辜",
+      "最社死",
+      "最想养",
+      "我老公",
+      "我老婆",
+      "最莫名其妙",
+      "压箱底珍藏",
+    ];
+
+    const STORAGE_KEY = "nagi_laplace_grid_v1";
+
+    const gridState = {
+      extended: false,
+      hideName: false,
+      square: false,
+      cells: {}, // { [index]: { img, name, label, source } }
+      editingIndex: null,
+      activeSource: "naiwahub", // naiwahub | local
+      pendingImg: "",
+      pendingSource: "local", // naiwahub | local
+      pendingLockedName: "",
+      hubItems: [],
+      hubLoadedOnce: false,
+      hubLoading: false,
+    };
+
+    let hubSearchTimer = null;
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved && typeof saved === "object") {
+        gridState.extended = Boolean(saved.extended);
+        gridState.hideName = Boolean(saved.hideName);
+        gridState.square = Boolean(saved.square);
+        if (saved.cells && typeof saved.cells === "object") {
+          gridState.cells = saved.cells;
+        }
+      }
+    } catch {
+      // 忽略异常缓存
+    }
+
+    function saveGridState() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            extended: gridState.extended,
+            hideName: gridState.hideName,
+            square: gridState.square,
+            cells: gridState.cells,
+          })
+        );
+      } catch {
+        // 图片过多超出 localStorage 配额时静默跳过，不影响当前页面与导出
+      }
+    }
+
+    function getCell(index) {
+      const custom = gridState.cells[index] || {};
+      return {
+        img: custom.img || "",
+        name: custom.name || "",
+        source: custom.source || "local",
+        label: custom.label || DEFAULT_LABELS[index] || `第 ${index + 1} 格`,
+      };
+    }
+
+    function renderGrid() {
+      const count = gridState.extended ? 25 : 15;
+      els.nlGridTitle.textContent = gridState.extended
+        ? "奶家人个人喜好表 扩展版"
+        : "奶家人个人喜好表";
+      els.nlGrid.classList.toggle("is-square", gridState.square);
+      els.nlOptExtended.checked = gridState.extended;
+      els.nlOptHideName.checked = gridState.hideName;
+      els.nlOptSquare.checked = gridState.square;
+
+      els.nlGrid.innerHTML = "";
+
+      for (let i = 0; i < count; i += 1) {
+        const cell = getCell(i);
+        const wrap = document.createElement("div");
+        wrap.className = "laplace-cell";
+
+        const avatarBtn = document.createElement("button");
+        avatarBtn.type = "button";
+        avatarBtn.className = "laplace-cell__avatar-wrap";
+        avatarBtn.title = cell.img ? "点击更换图片或修改信息" : `点击登记「${cell.label}」`;
+        if (cell.img) {
+          const img = document.createElement("img");
+          img.className = "laplace-cell__img";
+          img.src = cell.img;
+          img.alt = cell.name || cell.label;
+          avatarBtn.appendChild(img);
+        } else {
+          const plus = document.createElement("span");
+          plus.className = "laplace-cell__plus";
+          plus.textContent = "+";
+          avatarBtn.appendChild(plus);
+        }
+        avatarBtn.addEventListener("click", () => openCellModal(i));
+
+        const labelBtn = document.createElement("button");
+        labelBtn.type = "button";
+        labelBtn.className = "laplace-cell__label";
+        labelBtn.textContent = cell.label;
+        labelBtn.title = "点击选择/上传奶龙";
+        labelBtn.addEventListener("click", () => openCellModal(i));
+
+        wrap.appendChild(avatarBtn);
+        wrap.appendChild(labelBtn);
+
+        if (cell.name && !gridState.hideName) {
+          const nameBtn = document.createElement("button");
+          nameBtn.type = "button";
+          nameBtn.className = "laplace-cell__name";
+          nameBtn.textContent = cell.name;
+          nameBtn.title = "点击清空这一格";
+          nameBtn.addEventListener("click", () => {
+            delete gridState.cells[i];
+            saveGridState();
+            renderGrid();
+          });
+          wrap.appendChild(nameBtn);
+        }
+
+        els.nlGrid.appendChild(wrap);
+      }
+    }
+
+    function setNameLocked(locked, lockedName = "") {
+      if (locked) {
+        gridState.pendingSource = "naiwahub";
+        gridState.pendingLockedName = lockedName;
+        els.nlCellName.value = lockedName;
+        els.nlCellName.readOnly = true;
+        if (els.nlNameLockBadge) els.nlNameLockBadge.hidden = false;
+      } else {
+        gridState.pendingSource = "local";
+        gridState.pendingLockedName = "";
+        els.nlCellName.readOnly = false;
+        if (els.nlNameLockBadge) els.nlNameLockBadge.hidden = true;
+      }
+    }
+
+    function switchSourceTab(source) {
+      gridState.activeSource = source;
+      els.nlSourceTabs.forEach((btn) => {
+        const active = btn.dataset.nlSource === source;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-selected", String(active));
+      });
+      if (els.paneNlNaiwahub) els.paneNlNaiwahub.hidden = source !== "naiwahub";
+      if (els.paneNlLocal) els.paneNlLocal.hidden = source !== "local";
+
+      if (source === "naiwahub" && !gridState.hubLoadedOnce) {
+        fetchNaiwahubItems("");
+      }
+    }
+
+    function renderNaiwahubGrid() {
+      if (!els.nlHubGrid) return;
+      els.nlHubGrid.innerHTML = "";
+      gridState.hubItems.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "nl-hub-item";
+        if (gridState.pendingSource === "naiwahub" && gridState.pendingImg === item.imageUrl) {
+          btn.classList.add("is-selected");
+        }
+        btn.title = item.name;
+        btn.innerHTML = `
+          <img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" />
+          <span>${escapeHtml(item.name)}</span>
+        `;
+        btn.addEventListener("click", () => {
+          gridState.pendingImg = item.imageUrl;
+          // 从奶蛙 Hub 导入时，严格锁定名字为网站原名
+          setNameLocked(true, item.name);
+          renderNaiwahubGrid();
+        });
+        els.nlHubGrid.appendChild(btn);
+      });
+    }
+
+    async function fetchNaiwahubItems(query = "") {
+      if (!API_CONFIG.naiwahubSearchUrl) {
+        if (els.nlHubStatus) {
+          els.nlHubStatus.textContent =
+            "本地 file:// 模式无法直连奶蛙 Hub，请通过线上网址或本地服务打开，或切到「自己上传图片」";
+        }
+        return;
+      }
+      gridState.hubLoading = true;
+      if (els.nlHubStatus) {
+        els.nlHubStatus.textContent = query ? `正在搜索「${query}」...` : "正在加载奶蛙 Hub 热门表情...";
+      }
+      try {
+        const url = query
+          ? `${API_CONFIG.naiwahubSearchUrl}?q=${encodeURIComponent(query)}`
+          : API_CONFIG.naiwahubSearchUrl;
+        const res = await fetch(url);
+        const json = await res.json();
+        const items = Array.isArray(json.items) ? json.items : [];
+        gridState.hubItems = items;
+        gridState.hubLoadedOnce = true;
+        if (els.nlHubStatus) {
+          els.nlHubStatus.textContent =
+            items.length > 0
+              ? `已加载 ${items.length} 张奶蛙 Hub 表情（点击选中后自动使用网站原名）`
+              : "没有搜到相关表情，换个关键词试试吧";
+        }
+        renderNaiwahubGrid();
+      } catch {
+        if (els.nlHubStatus) {
+          els.nlHubStatus.textContent = "加载奶蛙 Hub 失败，请稍后重试或切到「自己上传图片」";
+        }
+      } finally {
+        gridState.hubLoading = false;
+      }
+    }
+
+    function setPreviewImg(src) {
+      gridState.pendingImg = src || "";
+      if (src) {
+        els.nlCellPreview.src = src;
+        els.nlCellPreview.hidden = false;
+        els.nlCellUploadTip.textContent = "点击可重新更换图片";
+      } else {
+        els.nlCellPreview.src = "";
+        els.nlCellPreview.hidden = true;
+        els.nlCellUploadTip.textContent = "点击选择图片（支持 JPG / PNG / WebP / GIF）";
+      }
+    }
+
+    function openCellModal(index) {
+      gridState.editingIndex = index;
+      const cell = getCell(index);
+      els.nlCellModalTitle.textContent = `登记：${cell.label}`;
+      els.nlCellFile.value = "";
+
+      if (cell.source === "naiwahub" && cell.img) {
+        gridState.pendingImg = cell.img;
+        setNameLocked(true, cell.name);
+        switchSourceTab("naiwahub");
+        renderNaiwahubGrid();
+      } else {
+        setNameLocked(false);
+        els.nlCellName.value = cell.name;
+        setPreviewImg(cell.img);
+        switchSourceTab("naiwahub");
+      }
+
+      els.nlCellModal.hidden = false;
+    }
+
+    function closeCellModal() {
+      els.nlCellModal.hidden = true;
+      gridState.editingIndex = null;
+    }
+
+    function closeExportModal() {
+      els.nlExportModal.hidden = true;
+    }
+
+    // 压缩本地上传图片为 320×320 居中裁切，保证填格轻快且导出清晰
+    function processLocalImage(file) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const size = 320;
+          const canvas = document.createElement("canvas");
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          resolve(canvas.toDataURL("image/png"));
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error("图片读取失败"));
+        };
+        img.src = url;
+      });
+    }
+
+    function loadImageObj(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function drawRoundedRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    async function generateGridPoster() {
+      const cols = 5;
+      const rows = gridState.extended ? 5 : 3;
+      const count = cols * rows;
+      const scale = 2;
+      const padX = 28;
+      const topTitleH = 74;
+      const cellW = 140;
+      const avatarSize = 140;
+      const gapX = 14;
+      const gapY = 18;
+      const cellH = gridState.hideName ? 174 : 196;
+      const footerH = 62;
+
+      const width = padX * 2 + cols * cellW + (cols - 1) * gapX;
+      const height = topTitleH + rows * cellH + (rows - 1) * gapY + footerH;
+
+      const canvas = document.createElement("canvas");
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+
+      // 纯白底色（与 LAPLACE 导出成图保持一致）
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+
+      // 顶部表题
+      ctx.fillStyle = "#312c3c";
+      ctx.font = '700 30px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(
+        gridState.extended ? "奶家人个人喜好表 扩展版" : "奶家人个人喜好表",
+        width / 2,
+        38
+      );
+
+      // 预加载已填格子的图片
+      const cellsData = Array.from({ length: count }, (_, idx) => getCell(idx));
+      const loadedImgs = await Promise.all(
+        cellsData.map((c) => (c.img ? loadImageObj(c.img) : Promise.resolve(null)))
+      );
+
+      for (let i = 0; i < count; i += 1) {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const x = padX + col * (cellW + gapX);
+        const y = topTitleH + row * (cellH + gapY);
+        const cell = cellsData[i];
+        const img = loadedImgs[i];
+
+        ctx.save();
+        if (gridState.square) {
+          drawRoundedRectPath(ctx, x, y, avatarSize, avatarSize, 6);
+        } else {
+          ctx.beginPath();
+          ctx.arc(x + avatarSize / 2, y + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
+          ctx.closePath();
+        }
+        ctx.clip();
+
+        if (img) {
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, x, y, avatarSize, avatarSize);
+        } else {
+          ctx.fillStyle = "#e6e1ee";
+          ctx.fillRect(x, y, avatarSize, avatarSize);
+        }
+        ctx.restore();
+
+        // 分类标题
+        ctx.fillStyle = "#312c3c";
+        ctx.font = '600 15px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText(cell.label, x + cellW / 2, y + avatarSize + 18, cellW);
+
+        // 奶龙名字（非猜奶龙模式）
+        if (cell.name && !gridState.hideName) {
+          ctx.fillStyle = "#645c76";
+          ctx.font = '400 13px "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.fillText(cell.name, x + cellW / 2, y + avatarSize + 39, cellW);
+        }
+      }
+
+      // 底部两行水印
+      ctx.fillStyle = "#9088a4";
+      ctx.font = '400 11px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText(
+        "@ nagi.yongchuzuizhong.workers.dev/#nailong · 霞间凪烂梗库 · 禁止商业、盈利用途",
+        width / 2,
+        height - 34
+      );
+      ctx.fillText(
+        "inspired by laplace.live/grid & 神奇海螺试验场",
+        width / 2,
+        height - 16
+      );
+
+      try {
+        const pngDataUrl = canvas.toDataURL("image/png");
+        els.nlExportImg.src = pngDataUrl;
+        els.btnNlDownload.href = pngDataUrl;
+        els.btnNlDownload.download = gridState.extended
+          ? "奶家人个人喜好表-扩展版.png"
+          : "奶家人个人喜好表.png";
+        els.nlExportModal.hidden = false;
+      } catch {
+        showToast("导出图片失败，请通过线上网址打开后再生成");
+      }
+    }
+
+    // 复选框事件
+    els.nlOptExtended.addEventListener("change", () => {
+      gridState.extended = els.nlOptExtended.checked;
+      saveGridState();
+      renderGrid();
+    });
+
+    els.nlOptHideName.addEventListener("change", () => {
+      gridState.hideName = els.nlOptHideName.checked;
+      saveGridState();
+      renderGrid();
+    });
+
+    els.nlOptSquare.addEventListener("change", () => {
+      gridState.square = els.nlOptSquare.checked;
+      saveGridState();
+      renderGrid();
+    });
+
+    // 双模式选项卡切换
+    els.nlSourceTabs.forEach((btn) => {
+      btn.addEventListener("click", () => switchSourceTab(btn.dataset.nlSource));
+    });
+
+    // 奶蛙 Hub 搜索（按钮点击 + 回车 + 输入防抖）
+    if (els.btnNlHubSearch) {
+      els.btnNlHubSearch.addEventListener("click", () => {
+        fetchNaiwahubItems(els.nlHubQuery.value.trim());
+      });
+    }
+    if (els.nlHubQuery) {
+      els.nlHubQuery.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          fetchNaiwahubItems(els.nlHubQuery.value.trim());
+        }
+      });
+      els.nlHubQuery.addEventListener("input", () => {
+        clearTimeout(hubSearchTimer);
+        hubSearchTimer = setTimeout(() => {
+          fetchNaiwahubItems(els.nlHubQuery.value.trim());
+        }, 420);
+      });
+    }
+
+    // 本地图片选择（允许自由改名）
+    els.nlCellFile.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const dataUrl = await processLocalImage(file);
+        setNameLocked(false);
+        setPreviewImg(dataUrl);
+      } catch (err) {
+        showToast(err.message || "图片处理失败");
+      }
+    });
+
+    // 确认填入格子
+    els.nlCellForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const idx = gridState.editingIndex;
+      if (idx === null) return;
+      const isFromHub = gridState.pendingSource === "naiwahub";
+      const name = isFromHub
+        ? gridState.pendingLockedName
+        : els.nlCellName.value.trim();
+      const img = gridState.pendingImg;
+
+      if (!img) {
+        showToast("请先从奶蛙 Hub 选择或上传一张图片");
+        return;
+      }
+      if (!name) {
+        showToast("请填写奶龙名字后再填入");
+        els.nlCellName.focus();
+        return;
+      }
+
+      gridState.cells[idx] = {
+        img,
+        name,
+        source: isFromHub ? "naiwahub" : "local",
+        label: DEFAULT_LABELS[idx],
+      };
+      saveGridState();
+      renderGrid();
+      closeCellModal();
+    });
+
+    // 清空当前格子
+    els.btnNlCellClear.addEventListener("click", () => {
+      const idx = gridState.editingIndex;
+      if (idx === null) return;
+      delete gridState.cells[idx];
+      saveGridState();
+      renderGrid();
+      closeCellModal();
+    });
+
+    els.btnCloseNlCell.addEventListener("click", closeCellModal);
+    els.nlCellModal.addEventListener("click", (e) => {
+      if (e.target === els.nlCellModal) closeCellModal();
+    });
+
+    els.btnNlGenerate.addEventListener("click", generateGridPoster);
+    els.btnCloseNlExport.addEventListener("click", closeExportModal);
+    els.nlExportModal.addEventListener("click", (e) => {
+      if (e.target === els.nlExportModal) closeExportModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!els.nlCellModal.hidden) closeCellModal();
+        if (!els.nlExportModal.hidden) closeExportModal();
+      }
+    });
+
+    renderGrid();
   }
 
   function init() {
@@ -689,6 +1298,7 @@
     bindEvents();
     initSideRail();
     initAvatarSwitch();
+    initNailongGrid();
     loadMemesFromDb();
   }
 
