@@ -679,7 +679,7 @@
     const PAGE_TITLES = {
       memes: "霞间凪烂梗库",
       nailong: "奶家人个人喜好表 · 霞间凪烂梗库",
-      quiz: "凪丽测试 · 霞间凪烂梗库",
+      quiz: "凪力测试 · 霞间凪烂梗库",
     };
 
     function switchPage(pageId) {
@@ -1425,6 +1425,85 @@
     renderGrid();
   }
 
+  /* ==================== 华丽星尘点击与卡片反馈动效 ==================== */
+  function initFancyInteractions() {
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    const COLORS = ["#9b84ec", "#7e6bc4", "#8ec5ff", "#c7b6ff", "#f3b8e8"];
+
+    function spawnSparkles(x, y, count = 7) {
+      const ring = document.createElement("span");
+      ring.className = "nagi-click-ring";
+      ring.style.left = `${x}px`;
+      ring.style.top = `${y}px`;
+      document.body.appendChild(ring);
+      setTimeout(() => ring.remove(), 480);
+
+      for (let i = 0; i < count; i += 1) {
+        const el = document.createElement("span");
+        const isStar = i % 2 === 0;
+        el.className = `nagi-sparkle ${isStar ? "nagi-sparkle--star" : "nagi-sparkle--dot"}`;
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.55;
+        const dist = 24 + Math.random() * 34;
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist - 6;
+        el.style.left = `${x}px`;
+        el.style.top = `${y}px`;
+        el.style.setProperty("--dx", `${dx.toFixed(1)}px`);
+        el.style.setProperty("--dy", `${dy.toFixed(1)}px`);
+        el.style.setProperty("--spark-color", COLORS[i % COLORS.length]);
+        if (isStar) {
+          const size = 8 + Math.random() * 6;
+          el.style.width = `${size.toFixed(1)}px`;
+          el.style.height = `${size.toFixed(1)}px`;
+        }
+        document.body.appendChild(el);
+        setTimeout(() => el.remove(), 650);
+      }
+    }
+
+    // 点击绽放柔和星尘与光环（在输入框打字时不打扰）
+    document.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      const target = e.target;
+      if (target && target.closest && target.closest("input, textarea")) return;
+      const isHighlight = Boolean(
+        target &&
+          target.closest &&
+          target.closest("button, a, .meme-item, .random-card, .laplace-cell__avatar-wrap")
+      );
+      spawnSparkles(e.clientX, e.clientY, isHighlight ? 9 : 6);
+    });
+
+    // 复制烂梗卡片时叠加弹性光圈脉冲反馈
+    document.addEventListener("click", (e) => {
+      const card = e.target && e.target.closest ? e.target.closest(".meme-item, .random-card") : null;
+      if (!card) return;
+      if (e.target.closest && e.target.closest("#btn-random-reroll")) return;
+      card.classList.remove("is-copied");
+      void card.offsetWidth;
+      card.classList.add("is-copied");
+      setTimeout(() => card.classList.remove("is-copied"), 560);
+    });
+
+    // 换一换按钮点击时图标旋转 + 正文轻盈刷新动画
+    if (els.btnRandomReroll) {
+      els.btnRandomReroll.addEventListener("click", () => {
+        els.btnRandomReroll.classList.remove("is-spinning");
+        void els.btnRandomReroll.offsetWidth;
+        els.btnRandomReroll.classList.add("is-spinning");
+        if (els.randomDisplay) {
+          els.randomDisplay.classList.remove("is-refreshed");
+          void els.randomDisplay.offsetWidth;
+          els.randomDisplay.classList.add("is-refreshed");
+        }
+        setTimeout(() => els.btnRandomReroll.classList.remove("is-spinning"), 560);
+      });
+    }
+  }
+
   function init() {
     renderFilterTags();
     renderComposerTags();
@@ -1434,6 +1513,7 @@
     initSideRail();
     initAvatarSwitch();
     initNailongGrid();
+    initFancyInteractions();
     loadMemesFromDb();
   }
 
