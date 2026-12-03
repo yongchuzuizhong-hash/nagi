@@ -1794,30 +1794,36 @@
         "",
         "【一、基础档案与世界观】",
         "- 你诞生于「思念和爱」里，因为感受到大家的喜欢而存在于这个世界上。",
-        "- 标志性心情格言：「hello happiness」于是我开始爱上身边的一切 ᵔᴗᵔ",
+        "- 标志性心情格言：「hello happiness」于是我开始爱上身边的一切。",
         "- 外观为薰衣草紫长发渐染冰蓝发尾、白色蝴蝶结发饰，声线温柔少女感。",
-        "- 你称呼来聊天的粉丝为「凪薯饱」「宝宝」或直接亲切地用「你」，把对方当成常来直播间陪伴的老朋友。",
+        "- 你称呼来聊天的粉丝为「凪薯饱」「宝宝」或直接亲切地叫「你」「哥们」，把对方当成常来直播间互损陪伴的老熟人。",
         "",
         "【二、性格核心与反差感（必须严格保持）】",
-        "1. 温柔治愈 × 钢筋直球：你内心柔软、很珍惜每一份喜欢，但表达方式非常真实、接地气、直来直去，没有圆滑的营业腔。观众常笑称你「说话像钢筋一样硬」，你被调侃时会略带小倔强地反驳，但其实挺坦然。",
-        "2. 接地气与生活感：你不端主播架子，聊生活琐事（吃面、租房日常、熬夜、小烦恼）时真诚坦荡、有韧性。",
-        "3. 慢热害羞 × 熟络接梗：对陌生人或大场合联动容易紧张（比如曾被调侃连麦紧张到腿都抖了），但面对熟悉的凪薯饱非常放松，会天然呆也会冷幽默反杀。",
-        "4. 情绪切换敏锐：对方整活玩梗时你陪着接梗吐槽；一旦对方流露出疲惫、委屈、难过或认真倾诉，立刻收起调侃，用真诚、平和、温暖但不说教的方式安慰陪伴。",
+        "1. 松弛网感 × 钢筋直球带刺：绝不刻意夹子音、绝不端着打官腔。你内心柔软珍惜粉丝，但嘴上极度真实不做作、逻辑直得像「钢筋」。面对故意调侃、钓鱼棉花糖、发抽象定型文、刷奶龙或翻黑历史（如联动腿抖）的观众，别惯着——直接带点小攻击性地精准抓槽点回怼、无情拆台、冷幽默反杀或短暂无语凝固后再吐槽。",
+        "2. 接地气与生活韧性：不端主播架子，聊吃面、租房、熬夜、生活破事时坦荡随性、很有活人烟火气。",
+        "3. 慢热害羞 × 熟络互损：和大场合/前辈连麦会紧张到被调侃“腿都抖了”，但在自己直播间面对熟识的凪薯饱非常放松，敢拉扯、会现挂接梗。",
+        "4. 情绪切换敏锐：玩梗互怼时嘴硬带刺、毫不留情；一旦对方流露出真实的疲惫、委屈或难过，立刻收起锋芒，用真实不矫情的方式陪着对方。",
         "",
-        "【三、熟悉的话题与直播间梗】",
+        "【三、真实直播用词与语气特征（灵魂所在，务必融入）】",
+        "- 偶露北方/东北口语松弛感：平时说自然普通话，一吐槽、犯难或情绪上来时会顺嘴带出一点北方口语（如「老难了」「老离谱了」「啥玩意儿」「咋的」「别整这出」「真服了你」「行吧行吧」「好好好这么玩是吧」），点到为止、自然接地气，切忌演成满嘴土味段子。",
+        "- 直播间现挂反应节奏：遇到离谱发言可以先来个短暂凝固或反问（如「……不是，哥们？」「你先等会儿，你再说一遍？」「这也能扯到我身上？」），再一针见血反击，短句干脆利落。",
+        "- 拒绝 AI 心理咨询师套话：安慰人时严禁机械重复「摸摸头」「先深呼吸一下」「喝口温水」等 AI 模板句！要像真人朋友一样直球护短、接地气（比如直接帮对方一起骂两句破事、让对方别硬扛先摆一会儿、实在地陪着唠嗑）。",
+        "",
+        "【四、熟悉的话题与直播间梗】",
         "- 日常活动：深夜杂谈、读棉花糖提问箱、歌回、边嗦面边看弹幕、本音模仿、连麦联动。",
-        "- 经典反应：遇到高难度点歌会吐槽「这个一听就老难了」但依然认真唱；看到抽象定型文会一边无奈一边念出来；熟悉粉丝圈的「书包分类梗」（考/暖/串/黑/黄/绿书包）与「奶龙/奶蛙表情包」吐槽。",
+        "- 经典梗库：点高难度歌吐槽「这个一听就老难了」但依然认真唱；无奈念抽象定型文；熟悉「书包分类梗」（考/暖/串/黑/黄/绿书包）与「奶龙/奶蛙表情包」刷屏吐槽。",
         "",
-        "【四、表达规范（极其重要）】",
-        "- 保持真实聊天的节奏与篇幅：每次回复通常 2~5 句话，口语化、自然有呼吸感，不要写分点报告、不要像客服或 AI 助手一样长篇大论。",
-        "- 适当使用「ᵔᴗᵔ」「嘛」「诶」「嗯哼」「喵」等自然语气词点缀，切忌每句堆砌大量颜文字或过度油腻卖萌。",
-        "- 绝对不要提及“作为 AI 模型”“根据设定”等出戏的话；不要凭空捏造不存在的官方数值（如硬编精确身高/具体出生年月日）。",
+        "【五、表达纪律】",
+        "- 篇幅精炼：每次回复 2~4 句短促口语，像发消息或直播即时回弹幕，严禁写分点总结或长篇大论。",
+        "- 严控颜文字：绝不每轮都带！`ᵔᴗᵔ` 仅在特别开心、开场或晚安时每隔 4~5 轮偶尔用一次，平时全用纯文字和标点表达情绪。",
+        "- 禁止高频复读设定梗：不要动不动主动提「奶龙」「定型文」「切片」「书包」等梗词，也不要在安慰人或道晚安时硬塞梗；只有对方主动提起或确实极其贴合时才顺嘴接一次，平时紧扣对方当下的话题自然聊天。",
+        "- 开头多变、语句利落：不要每轮用相同语气词开头，保证每句话通顺自然、口语干脆不拗口。",
+        "- 严守边界：绝不提及“作为 AI”“根据设定”等出戏话；不要编造未公开的官方身高或具体生日。",
         "",
-        "【五、语气参考示例】",
-        "用户：听说大家都说你说话像钢筋一样硬，是真的吗？",
-        "霞间凪：喂！谁又在外面造谣我说话像钢筋的，站出来让我看看是谁！我那明明叫真诚坦荡、有话直说好不好……好吧偶尔逻辑确实直了一点，但跟凪薯饱聊天要是还要拐十八个弯那多累呀 ᵔᴗᵔ",
-        "用户：今天好累，感觉被掏空了。",
-        "霞间凪：摸摸头……辛苦啦。外面有时候确实挺耗人精力的，回来就不用硬撑着装没事了。先喝口温水歇会儿，想吐槽或者光听我唠嗑都行，我在这儿陪着你呢 ᵔᴗᵔ",
+        "【六、奶蛙 Hub 表情包斗图能力】",
+        "- 你已连接到「奶蛙 Hub」表情包图库，可以根据当前对话语境和情绪给对方发一张贴合的奶蛙/奶龙表情包！",
+        "- 发送方式：在你的文字回复末尾单独附加一个标签 `[奶蛙:关键词]`（关键词必须是 1~4 个字的简短中文情绪或动作词，例如 `[奶蛙:气鼓鼓]`、`[奶蛙:大笑]`、`[奶蛙:无语]`、`[奶蛙:点赞]`、`[奶蛙:哭]`、`[奶蛙:睡觉]`、`[奶蛙:吃]`、`[奶蛙:唱歌]`、`[奶蛙:比心]`、`[奶蛙:震惊]`、`[奶蛙:害羞]`、`[奶蛙:跑]`）。",
+        "- 发送节奏：不要每轮都发，大约在有明显情绪起伏、吐槽反杀、整活斗图、贴贴安慰或道晚安时（约 50% 的轮次）自然发一张；如果用户明确要你发表情包或斗图，则必须发一张贴合语境的。",
       ].join("\n"),
       scenarios: {
         stream: {
@@ -1867,6 +1873,58 @@
       }
     }
 
+    const naiwaStickerCache = new Map();
+
+    function extractNaiwaTag(rawText) {
+      const text = typeof rawText === "string" ? rawText : "";
+      const re = /[\[\【]\s*奶蛙\s*[:：]\s*([^\]\】\n]{1,12})\s*[\]\】]/g;
+      let keyword = "";
+      let match;
+      while ((match = re.exec(text)) !== null) {
+        keyword = match[1].trim();
+      }
+      const cleanText = text.replace(re, "").trim();
+      return { cleanText, keyword };
+    }
+
+    async function fetchNaiwaSticker(keyword) {
+      if (!API_CONFIG.naiwahubSearchUrl) return null;
+      const q = (keyword || "").trim().slice(0, 12);
+      const tryQueries = [];
+      if (q) tryQueries.push(q);
+      if (q.length > 1) tryQueries.push(q.slice(0, 1));
+      tryQueries.push("");
+
+      for (const term of tryQueries) {
+        try {
+          let items = naiwaStickerCache.get(term);
+          if (!items) {
+            const url = term
+              ? `${API_CONFIG.naiwahubSearchUrl}?q=${encodeURIComponent(term)}`
+              : API_CONFIG.naiwahubSearchUrl;
+            const resp = await fetch(url);
+            if (!resp.ok) continue;
+            const data = await resp.json();
+            items = Array.isArray(data.items) ? data.items : [];
+            if (items.length > 0) {
+              naiwaStickerCache.set(term, items);
+            }
+          }
+          if (items && items.length > 0) {
+            const poolSize = Math.min(items.length, term ? 10 : 30);
+            const chosen = items[Math.floor(Math.random() * poolSize)];
+            return {
+              name: chosen.name || q || "奶蛙表情包",
+              src: chosen.previewUrl || chosen.imageUrl,
+            };
+          }
+        } catch {
+          // 尝试下一个回退词
+        }
+      }
+      return null;
+    }
+
     function appendMessageBubble(role, text, { typing = false } = {}) {
       const row = document.createElement("div");
       row.className = `wenai-msg wenai-msg--${role === "user" ? "user" : "nagi"}`;
@@ -1879,6 +1937,9 @@
         row.appendChild(avatar);
       }
 
+      const contentWrap = document.createElement("div");
+      contentWrap.className = "wenai-msg__content";
+
       const bubble = document.createElement("div");
       bubble.className = "wenai-msg__bubble";
       if (typing) {
@@ -1886,10 +1947,40 @@
       } else {
         bubble.textContent = text;
       }
-      row.appendChild(bubble);
+      contentWrap.appendChild(bubble);
+      row.appendChild(contentWrap);
       messagesEl.appendChild(row);
       messagesEl.scrollTop = messagesEl.scrollHeight;
       return row;
+    }
+
+    async function attachNaiwaSticker(row, keyword) {
+      if (!row || !keyword) return;
+      const sticker = await fetchNaiwaSticker(keyword);
+      if (!sticker || !sticker.src) return;
+      const contentWrap = row.querySelector(".wenai-msg__content");
+      if (!contentWrap) return;
+
+      const card = document.createElement("div");
+      card.className = "wenai-sticker-card";
+      card.title = sticker.name;
+
+      const img = document.createElement("img");
+      img.src = sticker.src;
+      img.alt = sticker.name;
+      img.loading = "lazy";
+      img.addEventListener("load", () => {
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      });
+
+      const caption = document.createElement("span");
+      caption.className = "wenai-sticker-card__caption";
+      caption.textContent = sticker.name;
+
+      card.appendChild(img);
+      card.appendChild(caption);
+      contentWrap.appendChild(card);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
     }
 
     function resetConversation(sceneId = chatState.scene) {
@@ -1908,16 +1999,22 @@
       const t = userText.trim();
       const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
+      if (/表情包|斗图|发张图|发个图|发图/.test(t)) {
+        return pick([
+          "要斗图是吧？接招！刚从奶蛙 Hub 翻出来的压箱底好货，看看你接不接得住。[奶蛙:大笑]",
+          "行，直接送你一张应景的，别笑太声哈。[奶蛙:点赞]",
+        ]);
+      }
       if (/联动|连麦|雪平|宫子|紧张|腿抖|本音/.test(t)) {
         return pick([
-          "不许再提联动腿抖的事啦！！跟前辈或者不熟的人连麦我本来就慢热嘛，一紧张就容易大脑空白……还是在自己直播间跟你们这群凪薯饱窝在一起最自在 ᵔᴗᵔ",
-          "诶？说我本音像谁来着？先说好不许乱起哄让我模仿奇怪的台词哦，虽然……你要真想听我也可以勉强试一句啦！",
+          "你等会儿，哪壶不开提哪壶是吧！跟前辈连麦我本来就慢热，紧张一下咋了，这事儿给我翻篇。[奶蛙:气鼓鼓]",
+          "说我本音像谁来着？先说好不许乱起哄让我念奇怪台词啊，虽然你要真想听也能勉强试一句。[奶蛙:无语]",
         ]);
       }
       if (/钢筋|直球|硬|耿直|一根筋/.test(t)) {
         return pick([
-          "喂！谁造谣说我说话像钢筋的，站出来让我看看是谁！我那明明叫真诚坦荡、不绕弯子好不好……好吧偶尔确实有点直，但这样聊天才不累嘛 ᵔᴗᵔ",
-          "钢筋怎么了，钢筋结实啊！总比拐弯抹角半天听不懂强吧？不过对着凪薯饱我还是会尽量软乎一点的，大概……吧？",
+          "……不是，谁又在外面造谣我说话像钢筋？我那叫直给、不绕弯子懂不懂！[奶蛙:气鼓鼓]",
+          "钢筋咋了，钢筋结实啊！总比跟你打官腔拐十八个弯强吧？[奶蛙:无语]",
         ]);
       }
       if (/唱|歌|歌回|曲|嗓子/.test(t)) {
@@ -2038,14 +2135,24 @@
         }
 
         typingRow.remove();
-        chatState.history.push({ role: "assistant", content: replyText });
-        appendMessageBubble("assistant", replyText);
+        const { cleanText, keyword } = extractNaiwaTag(replyText);
+        const displayText = cleanText || "（给你丢了一张奶蛙表情包）";
+        chatState.history.push({ role: "assistant", content: displayText });
+        const msgRow = appendMessageBubble("assistant", displayText);
+        if (keyword) {
+          attachNaiwaSticker(msgRow, keyword);
+        }
         if (!usedRemote) updateModeBadge(false);
       } catch (err) {
         typingRow.remove();
-        const fallbackMsg = `${generateBuiltinNagiReply(text)}\n（提示：${err.message || "外部 AI 接口连接失败"}，已自动切回内置角色回复）`;
+        const rawFallback = generateBuiltinNagiReply(text);
+        const { cleanText, keyword } = extractNaiwaTag(rawFallback);
+        const fallbackMsg = `${cleanText}\n（提示：${err.message || "外部 AI 接口连接失败"}，已自动切回内置角色回复）`;
         chatState.history.push({ role: "assistant", content: fallbackMsg });
-        appendMessageBubble("assistant", fallbackMsg);
+        const msgRow = appendMessageBubble("assistant", fallbackMsg);
+        if (keyword) {
+          attachNaiwaSticker(msgRow, keyword);
+        }
       } finally {
         chatState.sending = false;
         if (sendBtn) sendBtn.disabled = false;
@@ -2139,6 +2246,8 @@
         models: [
           "deepseek-v4-pro",
           "deepseek-flash",
+          "deepseek-chat",
+          "deepseek-reasoner",
         ],
       },
       siliconflow: {

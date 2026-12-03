@@ -59,11 +59,14 @@ function mapNaiwahubApiItems(rawItems) {
       id;
     if (!id || !mediaPath || !name || seen.has(id)) continue;
     seen.add(id);
+    const previewPath =
+      (typeof it?.preview === "string" && it.preview) || mediaPath;
     items.push({
       id,
       name,
       mediaPath,
       imageUrl: `/api/naiwahub/media?path=${encodeURIComponent(mediaPath)}`,
+      previewUrl: `/api/naiwahub/media?path=${encodeURIComponent(previewPath)}`,
     });
   }
   return items;
