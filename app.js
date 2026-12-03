@@ -776,6 +776,7 @@
     };
 
     let hubSearchTimer = null;
+    let hubReqSeq = 0;
 
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
@@ -910,29 +911,50 @@
       }
     }
 
-    function renderNaiwahubGrid() {
-      if (!els.nlHubGrid) return;
-      els.nlHubGrid.innerHTML = "";
-      gridState.hubItems.forEach((item) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "nl-hub-item";
-        if (gridState.pendingSource === "naiwahub" && gridState.pendingImg === item.imageUrl) {
-          btn.classList.add("is-selected");
-        }
-        btn.title = item.name;
-        btn.innerHTML = `
-          <img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" />
-          <span>${escapeHtml(item.name)}</span>
-        `;
-        btn.addEventListener("click", () => {
-          gridState.pendingImg = item.imageUrl;
-          // 从奶蛙 Hub 导入时，严格锁定名字为网站原名
-          setNameLocked(true, item.name);
-          renderNaiwahubGrid();
-        });
-        els.nlHubGrid.appendChild(btn);
+    function createNaiwahubCard(item) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "nl-hub-item";
+      btn.dataset.imgUrl = item.imageUrl;
+      if (gridState.pendingSource === "naiwahub" && gridState.pendingImg === item.imageUrl) {
+        btn.classList.add("is-selected");
+      }
+      btn.title = item.name;
+      btn.innerHTML = `
+        <img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" />
+        <span>${escapeHtml(item.name)}</span>
+      `;
+      btn.addEventListener("click", () => {
+        gridState.pendingImg = item.imageUrl;
+        // 从奶蛙 Hub 导入时，严格锁定名字为网站原名
+        setNameLocked(true, item.name);
+        syncNaiwahubSelection();
       });
+      return btn;
+    }
+
+    function syncNaiwahubSelection() {
+      if (!els.nlHubGrid) return;
+      els.nlHubGrid.querySelectorAll(".nl-hub-item").forEach((btn) => {
+        const selected =
+          gridState.pendingSource === "naiwahub" &&
+          gridState.pendingImg === btn.dataset.imgUrl;
+        btn.classList.toggle("is-selected", selected);
+      });
+    }
+
+    function renderNaiwahubGrid(newItems = null) {
+      if (!els.nlHubGrid) return;
+      if (Array.isArray(newItems)) {
+        const frag = document.createDocumentFragment();
+        newItems.forEach((item) => frag.appendChild(createNaiwahubCard(item)));
+        els.nlHubGrid.appendChild(frag);
+        return;
+      }
+      els.nlHubGrid.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      gridState.hubItems.forEach((item) => frag.appendChild(createNaiwahubCard(item)));
+      els.nlHubGrid.appendChild(frag);
     }
 
     function updateHubMoreButton() {
@@ -961,6 +983,7 @@
       }
       if (gridState.hubLoading && append) return;
 
+      const reqId = ++hubReqSeq;
       const targetPage = append ? gridState.hubPage + 1 : 1;
       gridState.hubLoading = true;
       updateHubMoreButton();
@@ -980,14 +1003,18 @@
 
         const res = await fetch(url);
         const json = await res.json();
+        if (reqId !== hubReqSeq) return;
         const incoming = Array.isArray(json.items) ? json.items : [];
 
+        let appended = null;
         if (append) {
           const existingIds = new Set(gridState.hubItems.map((it) => it.id));
+          appended = [];
           incoming.forEach((it) => {
             if (!existingIds.has(it.id)) {
               existingIds.add(it.id);
               gridState.hubItems.push(it);
+              appended.push(it);
             }
           });
         } else {
@@ -998,7 +1025,11 @@
         gridState.hubQuery = query;
         gridState.hubPage = targetPage;
         gridState.hubTotal = Number(json.total) || gridState.hubItems.length;
-        gridState.hubHasMore = Boolean(json.hasMore) && incoming.length > 0;
+        gridState.hubHasMore =
+          Boolean(json.hasMore) &&
+          incoming.length > 0 &&
+          (!append || appended.length > 0) &&
+          gridState.hubItems.length < gridState.hubTotal;
         gridState.hubLoadedOnce = true;
 
         if (els.nlHubStatus) {
@@ -1010,14 +1041,17 @@
             els.nlHubStatus.textContent = "没有搜到相关表情，换个关键词试试吧";
           }
         }
-        renderNaiwahubGrid();
+        renderNaiwahubGrid(append ? appended : null);
       } catch {
+        if (reqId !== hubReqSeq) return;
         if (!append && els.nlHubStatus) {
           els.nlHubStatus.textContent = "加载奶蛙 Hub 失败，请稍后重试或切到「自己上传图片」";
         }
       } finally {
-        gridState.hubLoading = false;
-        updateHubMoreButton();
+        if (reqId === hubReqSeq) {
+          gridState.hubLoading = false;
+          updateHubMoreButton();
+        }
       }
     }
 

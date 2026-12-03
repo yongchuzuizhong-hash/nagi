@@ -44,26 +44,19 @@ function parseMemeRow(row) {
   };
 }
 
-function decodeHtmlEntities(str) {
-  return str
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&#x27;/g, "'");
-}
-
-function parseNaiwahubHtml(html) {
-  const re =
-    /<article[^>]*data-meme-id="([^"]+)"[\s\S]*?<img[^>]*src="(\/media\/[^"]+)"[\s\S]*?<div class="library-card-caption">[\s\S]*?<h3>([^<]+)<\/h3>/g;
+function mapNaiwahubApiItems(rawItems) {
   const items = [];
   const seen = new Set();
-  let match;
-  while ((match = re.exec(html)) !== null) {
-    const id = match[1];
-    const mediaPath = match[2];
-    const name = decodeHtmlEntities(match[3].trim());
+  for (const it of Array.isArray(rawItems) ? rawItems : []) {
+    const id = typeof it?.id === "string" ? it.id : "";
+    const mediaPath =
+      (typeof it?.poster === "string" && it.poster) ||
+      (typeof it?.preview === "string" && it.preview) ||
+      "";
+    const name =
+      (typeof it?.title === "string" && it.title.trim()) ||
+      (typeof it?.slug === "string" && it.slug.trim()) ||
+      id;
     if (!id || !mediaPath || !name || seen.has(id)) continue;
     seen.add(id);
     items.push({
@@ -73,9 +66,7 @@ function parseNaiwahubHtml(html) {
       imageUrl: `/api/naiwahub/media?path=${encodeURIComponent(mediaPath)}`,
     });
   }
-  const totalMatch = html.match(/找到\s*(\d+)\s*张表情/);
-  const total = totalMatch ? Number(totalMatch[1]) : items.length;
-  return { items, total };
+  return items;
 }
 
 /* ==================== 烂梗库 API ==================== */
@@ -127,31 +118,36 @@ async function handlePostMeme(request, env) {
 /* ==================== 奶蛙 Hub 导入代理 API ==================== */
 async function handleNaiwahubSearch(url) {
   const q = (url.searchParams.get("q") || "").trim().slice(0, 60);
-  const page = Math.max(1, Math.min(100, Number(url.searchParams.get("page")) || 1));
-  const params = new URLSearchParams();
+  const page = Math.max(1, Math.min(200, Number(url.searchParams.get("page")) || 1));
+  const limit = 100;
+  const offset = (page - 1) * limit;
+
+  const params = new URLSearchParams({
+    lang: "zh",
+    offset: String(offset),
+    limit: String(limit),
+  });
   if (q) params.set("q", q);
-  if (page > 1) params.set("page", String(page));
-  const qs = params.toString();
-  const targetUrl = qs
-    ? `${NAIWAHUB_ORIGIN}/zh/memes?${qs}`
-    : `${NAIWAHUB_ORIGIN}/zh/memes`;
+  const targetUrl = `${NAIWAHUB_ORIGIN}/api/library?${params.toString()}`;
 
   try {
     const resp = await fetch(targetUrl, {
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml",
+        Accept: "application/json",
         "Accept-Language": "zh-CN,zh;q=0.9",
+        Referer: `${NAIWAHUB_ORIGIN}/zh/memes`,
       },
       cf: { cacheTtl: 600, cacheEverything: true },
     });
     if (!resp.ok) {
       return jsonResponse({ error: `奶蛙 Hub 响应异常 (${resp.status})`, items: [], total: 0, page, hasMore: false }, 502);
     }
-    const html = await resp.text();
-    const { items, total } = parseNaiwahubHtml(html);
-    const hasMore = items.length > 0 && page * 100 < total;
+    const data = await resp.json();
+    const items = mapNaiwahubApiItems(data?.items);
+    const total = Number(data?.total) || items.length;
+    const hasMore = items.length > 0 && offset + items.length < total;
     return jsonResponse(
       { items, total, page, hasMore, query: q },
       200,
