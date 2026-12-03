@@ -303,6 +303,502 @@ a {
   gap: 14px;
 }
 
+/* ==================== 奶家人 Grid（1:1 复刻 LAPLACE Grid 视觉） ==================== */
+.grid-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.grid-page__header {
+  text-align: center;
+  margin-bottom: 4px;
+}
+
+.grid-page__title {
+  margin: 0;
+  font-size: clamp(2.1rem, 5vw, 3.2rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--text-main);
+}
+
+.grid-page__desc {
+  margin: 6px 0 0;
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text-sub);
+}
+
+.laplace-card {
+  width: 100%;
+  max-width: 800px;
+  padding: 24px 12px 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(221, 212, 234, 0.85);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 28px rgba(72, 56, 118, 0.08);
+  text-align: center;
+}
+
+.laplace-card__title {
+  margin: 4px 0 20px;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: 0.02em;
+}
+
+/* 5 列 × 3 行（或 5×5）无边框头像矩阵 */
+.laplace-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px 12px;
+}
+
+.laplace-cell {
+  width: 140px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.laplace-cell__avatar-wrap {
+  width: 140px;
+  height: 140px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: rgba(95, 86, 118, 0.16);
+  overflow: hidden;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-radius 180ms ease, transform 160ms ease, background 160ms ease;
+}
+
+.laplace-cell__avatar-wrap:hover {
+  background: rgba(126, 107, 196, 0.24);
+  transform: scale(1.025);
+}
+
+.laplace-grid.is-square .laplace-cell__avatar-wrap {
+  border-radius: 6px;
+}
+
+.laplace-cell__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.laplace-cell__plus {
+  font-size: 28px;
+  font-weight: 300;
+  color: rgba(76, 59, 136, 0.35);
+  user-select: none;
+  transition: color 160ms ease;
+}
+
+.laplace-cell__avatar-wrap:hover .laplace-cell__plus {
+  color: var(--accent);
+}
+
+.laplace-cell__label {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-main);
+  text-align: center;
+  cursor: pointer;
+  transition: color 150ms ease;
+}
+
+.laplace-cell__label:hover {
+  color: var(--accent);
+}
+
+.laplace-cell__name {
+  max-width: 100%;
+  border: none;
+  background: transparent;
+  padding: 1px 4px;
+  font-size: 13px;
+  color: var(--text-sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.laplace-cell__name:hover {
+  text-decoration: line-through;
+  color: #cf4632;
+}
+
+.laplace-card__watermark {
+  margin-top: 22px;
+  padding-top: 10px;
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--text-muted);
+}
+
+.laplace-card__watermark p {
+  margin: 0;
+}
+
+/* 底部复选框与「生成图片」主操作区 */
+.laplace-controls {
+  margin: 6px 0 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.laplace-checks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px;
+}
+
+.laplace-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+  cursor: pointer;
+  user-select: none;
+}
+
+.laplace-check input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.laplace-generate-btn {
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 8px;
+  border: 1px solid rgba(76, 59, 136, 0.25);
+  background: rgba(126, 107, 196, 0.08);
+  color: var(--accent-deep);
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, transform 150ms ease;
+}
+
+.laplace-generate-btn:hover {
+  background: rgba(126, 107, 196, 0.16);
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+/* 填格弹窗与导出弹窗 */
+.modal-card--picker {
+  max-width: 600px;
+}
+
+.modal-card--export {
+  max-width: 540px;
+}
+
+.nl-source-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: #f3effa;
+  border: 1px solid var(--border-card);
+}
+
+.nl-source-tab {
+  height: 36px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-sub);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+.nl-source-tab.is-active {
+  background: #ffffff;
+  color: var(--accent-deep);
+  box-shadow: 0 2px 6px rgba(72, 56, 118, 0.1);
+}
+
+.nl-source-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.nl-hub-search {
+  display: flex;
+  gap: 8px;
+}
+
+.nl-hub-search__input {
+  height: 38px;
+  font-size: 14px;
+  padding: 0 12px;
+}
+
+.nl-hub-search__btn {
+  height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+
+.nl-hub-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nl-hub-status {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.nl-hub-ext-link,
+.grid-page__hub-link {
+  font-size: 13px;
+}
+
+.nl-hub-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 250px;
+  overflow-y: auto;
+  padding: 4px 2px;
+}
+
+.nl-hub-item {
+  border: 1.5px solid var(--border-card);
+  border-radius: 10px;
+  background: #ffffff;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, transform 150ms ease;
+}
+
+.nl-hub-item:hover {
+  border-color: var(--accent-border);
+  background: #faf7ff;
+  transform: translateY(-1px);
+}
+
+.nl-hub-item.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px rgba(126, 107, 196, 0.22);
+}
+
+.nl-hub-item img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 7px;
+  background: #f6f3fa;
+}
+
+.nl-hub-item span {
+  width: 100%;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-main);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nl-fields-row {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 10px;
+}
+
+.nl-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.nl-name-lock-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.nl-compact-input {
+  height: 38px;
+  font-size: 14px;
+  padding: 0 12px;
+}
+
+.nl-compact-input[readonly] {
+  background: #f3effa;
+  color: var(--accent-deep);
+  cursor: not-allowed;
+}
+
+@media (max-width: 560px) {
+  .nl-hub-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .nl-fields-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nl-preset-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nl-preset-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--border-card);
+  background: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.nl-preset-item:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.nl-preset-item img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.nl-upload-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 120px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--border-input);
+  background: #faf8fd;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.nl-upload-box:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.nl-upload-box__preview {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #ffffff;
+  box-shadow: 0 3px 10px rgba(72, 56, 118, 0.16);
+}
+
+.nl-upload-box__tip {
+  font-size: 13px;
+  color: var(--text-sub);
+}
+
+.nl-export-preview {
+  max-height: 62vh;
+  overflow-y: auto;
+  border-radius: 10px;
+  border: 1px solid var(--border-card);
+  background: #ffffff;
+}
+
+.nl-export-preview img {
+  width: 100%;
+  display: block;
+}
+
+.nl-export-footer {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.nl-export-tip {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 600px) {
+  .laplace-cell {
+    width: 146px;
+  }
+
+  .laplace-cell__avatar-wrap {
+    width: 136px;
+    height: 136px;
+  }
+
+  .laplace-card__title {
+    font-size: 24px;
+  }
+}
+
 @media (max-width: 1349px) {
   .side-rail {
     position: static;

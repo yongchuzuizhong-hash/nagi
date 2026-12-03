@@ -1,9 +1,9 @@
 /**
- * 霞间凪烂梗库 · Cloudflare Worker 入口（兼容 Workers + Static Assets + D1）
+ * 霞间凪烂梗库 · Cloudflare Worker 入口
+ * - /api/memes：烂梗库 D1 读写
+ * - /api/naiwahub/search：从 naiwahub.com/zh 拉取与搜索奶蛙/奶龙表情包列表与原名
+ * - /api/naiwahub/media：同源代理奶蛙 Hub 图片，保障「生成图片」Canvas 导出无 CORS 报错
  */
-
-const BILIBILI_UID = "3706998208072555";
-const BILIBILI_ROOM_ID = "1901585491";
 
 const VALID_TAGS = new Set([
   "kao-shubao",
@@ -14,6 +14,8 @@ const VALID_TAGS = new Set([
   "lv-shubao",
   "other",
 ]);
+
+const NAIWAHUB_ORIGIN = "https://naiwahub.com";
 
 function jsonResponse(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -26,7 +28,7 @@ function jsonResponse(data, status = 200, extraHeaders = {}) {
   });
 }
 
-function parseRow(row) {
+function parseMemeRow(row) {
   let tags = [];
   try {
     const parsed = JSON.parse(row.tags);
@@ -42,20 +44,50 @@ function parseRow(row) {
   };
 }
 
-async function handleGetMemes(env) {
-  if (!env.DB) {
-    return jsonResponse({ error: "尚未绑定名为 DB 的 D1 数据库" }, 500);
+function decodeHtmlEntities(str) {
+  return str
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#x27;/g, "'");
+}
+
+function parseNaiwahubHtml(html) {
+  const re =
+    /<article[^>]*data-meme-id="([^"]+)"[\s\S]*?<img[^>]*src="(\/media\/[^"]+)"[\s\S]*?<div class="library-card-caption">[\s\S]*?<h3>([^<]+)<\/h3>/g;
+  const items = [];
+  const seen = new Set();
+  let match;
+  while ((match = re.exec(html)) !== null) {
+    const id = match[1];
+    const mediaPath = match[2];
+    const name = decodeHtmlEntities(match[3].trim());
+    if (!id || !mediaPath || !name || seen.has(id)) continue;
+    seen.add(id);
+    items.push({
+      id,
+      name,
+      mediaPath,
+      imageUrl: `/api/naiwahub/media?path=${encodeURIComponent(mediaPath)}`,
+    });
+    if (items.length >= 60) break;
   }
+  return items;
+}
+
+/* ==================== 烂梗库 API ==================== */
+async function handleGetMemes(env) {
+  if (!env.DB) return jsonResponse({ error: "尚未绑定名为 DB 的 D1 数据库" }, 500);
   const { results } = await env.DB.prepare(
     "SELECT id, content, tags, created_at FROM memes ORDER BY created_at DESC, id DESC"
   ).all();
-  return jsonResponse({ items: (results || []).map(parseRow) });
+  return jsonResponse({ items: (results || []).map(parseMemeRow) });
 }
 
 async function handlePostMeme(request, env) {
-  if (!env.DB) {
-    return jsonResponse({ error: "尚未绑定名为 DB 的 D1 数据库" }, 500);
-  }
+  if (!env.DB) return jsonResponse({ error: "尚未绑定名为 DB 的 D1 数据库" }, 500);
   let body;
   try {
     body = await request.json();
@@ -91,156 +123,67 @@ async function handlePostMeme(request, env) {
   );
 }
 
-async function handleLiveStatus() {
-  const baseHeaders = {
-    "User-Agent":
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    Accept: "application/json, text/plain, */*",
-    "Accept-Language": "zh-CN,zh;q=0.9",
-    Origin: "https://live.bilibili.com",
-    Referer: `https://live.bilibili.com/${BILIBILI_ROOM_ID}`,
-  };
+/* ==================== 奶蛙 Hub 导入代理 API ==================== */
+async function handleNaiwahubSearch(url) {
+  const q = (url.searchParams.get("q") || "").trim().slice(0, 60);
+  const targetUrl = q
+    ? `${NAIWAHUB_ORIGIN}/zh/memes?q=${encodeURIComponent(q)}`
+    : `${NAIWAHUB_ORIGIN}/zh`;
 
-  const debug = [];
-
-  // 四路接口依次穿透，应对 Cloudflare 海外节点风控
-  const strategies = [
-    {
-      name: "post_uids",
-      run: async () => {
-        const resp = await fetch(
-          "https://api.live.bilibili.com/room/v1/Room/get_status_info_by_uids",
-          {
-            method: "POST",
-            headers: { ...baseHeaders, "Content-Type": "application/json" },
-            body: JSON.stringify({ uids: [Number(BILIBILI_UID)] }),
-          }
-        );
-        if (!resp.ok) {
-          debug.push(`post_uids:${resp.status}`);
-          return null;
-        }
-        const json = await resp.json();
-        const info = json?.code === 0 ? json?.data?.[BILIBILI_UID] : null;
-        if (!info) {
-          debug.push(`post_uids:code_${json?.code}`);
-          return null;
-        }
-        return {
-          room_id: Number(info.room_id || BILIBILI_ROOM_ID),
-          live_status: Number(info.live_status) || 0,
-          title: info.title || "",
-          source: "post_uids",
-        };
+  try {
+    const resp = await fetch(targetUrl, {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        Accept: "text/html,application/xhtml+xml",
+        "Accept-Language": "zh-CN,zh;q=0.9",
       },
-    },
-    {
-      name: "room_init",
-      run: async () => {
-        const resp = await fetch(
-          `https://api.live.bilibili.com/room/v1/Room/room_init?id=${BILIBILI_ROOM_ID}`,
-          { headers: baseHeaders }
-        );
-        if (!resp.ok) {
-          debug.push(`room_init:${resp.status}`);
-          return null;
-        }
-        const json = await resp.json();
-        const info = json?.code === 0 ? json?.data : null;
-        if (!info) {
-          debug.push(`room_init:code_${json?.code}`);
-          return null;
-        }
-        return {
-          room_id: Number(info.room_id || BILIBILI_ROOM_ID),
-          live_status: Number(info.live_status) || 0,
-          title: "",
-          source: "room_init",
-        };
-      },
-    },
-    {
-      name: "xlive",
-      run: async () => {
-        const resp = await fetch(
-          `https://api.live.bilibili.com/xlive/web-room/v1/index/getInfoByRoom?room_id=${BILIBILI_ROOM_ID}`,
-          { headers: baseHeaders }
-        );
-        if (!resp.ok) {
-          debug.push(`xlive:${resp.status}`);
-          return null;
-        }
-        const json = await resp.json();
-        const info = json?.code === 0 ? json?.data?.room_info : null;
-        if (!info) {
-          debug.push(`xlive:code_${json?.code}`);
-          return null;
-        }
-        return {
-          room_id: Number(info.room_id || BILIBILI_ROOM_ID),
-          live_status: Number(info.live_status) || 0,
-          title: info.title || "",
-          source: "xlive",
-        };
-      },
-    },
-    {
-      name: "html_page",
-      run: async () => {
-        const resp = await fetch(`https://live.bilibili.com/${BILIBILI_ROOM_ID}`, {
-          headers: {
-            "User-Agent": baseHeaders["User-Agent"],
-            Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "zh-CN,zh;q=0.9",
-          },
-        });
-        if (!resp.ok) {
-          debug.push(`html_page:${resp.status}`);
-          return null;
-        }
-        const html = await resp.text();
-        const statusMatch = html.match(/"live_status"\s*:\s*([012])/);
-        if (!statusMatch) {
-          debug.push("html_page:no_match");
-          return null;
-        }
-        const titleMatch = html.match(/"title"\s*:\s*"([^"\\]*(?:\\.[^"\\]*)*)"/);
-        let title = "";
-        if (titleMatch) {
-          try {
-            title = JSON.parse(`"${titleMatch[1]}"`);
-          } catch {
-            title = titleMatch[1];
-          }
-        }
-        return {
-          room_id: Number(BILIBILI_ROOM_ID),
-          live_status: Number(statusMatch[1]) || 0,
-          title,
-          source: "html_page",
-        };
-      },
-    },
-  ];
-
-  for (const s of strategies) {
-    try {
-      const result = await s.run();
-      if (result) {
-        return jsonResponse(result, 200, { "Cache-Control": "public, max-age=30" });
-      }
-    } catch (err) {
-      debug.push(`${s.name}:err`);
+      cf: { cacheTtl: 600, cacheEverything: true },
+    });
+    if (!resp.ok) {
+      return jsonResponse({ error: `奶蛙 Hub 响应异常 (${resp.status})`, items: [] }, 502);
     }
+    const html = await resp.text();
+    const items = parseNaiwahubHtml(html);
+    return jsonResponse(
+      { items, query: q },
+      200,
+      { "Cache-Control": "public, max-age=300" }
+    );
+  } catch {
+    return jsonResponse({ error: "连接奶蛙 Hub 失败，请稍后重试", items: [] }, 502);
+  }
+}
+
+async function handleNaiwahubMedia(url) {
+  const mediaPath = url.searchParams.get("path") || "";
+  // 严格校验仅允许代理 naiwahub.com 下的 /media/ 或 /brand/ 图片资源
+  if (
+    !/^\/(?:media|brand)\/[a-zA-Z0-9/_.-]+\.(?:webp|png|jpg|jpeg|gif)$/i.test(mediaPath) ||
+    mediaPath.includes("..")
+  ) {
+    return new Response("Invalid media path", { status: 400 });
   }
 
-  return jsonResponse({
-    room_id: Number(BILIBILI_ROOM_ID),
-    live_status: 0,
-    title: "",
-    source: "fallback",
-    debug,
-  });
+  try {
+    const resp = await fetch(`${NAIWAHUB_ORIGIN}${mediaPath}`, {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        Referer: `${NAIWAHUB_ORIGIN}/zh`,
+      },
+      cf: { cacheTtl: 604800, cacheEverything: true },
+    });
+    if (!resp.ok) {
+      return new Response("Image Not Found", { status: 404 });
+    }
+    const headers = new Headers();
+    headers.set("Content-Type", resp.headers.get("Content-Type") || "image/webp");
+    headers.set("Cache-Control", "public, max-age=604800, immutable");
+    return new Response(resp.body, { status: 200, headers });
+  } catch {
+    return new Response("Upstream Error", { status: 502 });
+  }
 }
 
 export default {
@@ -253,11 +196,14 @@ export default {
       return jsonResponse({ error: "Method Not Allowed" }, 405);
     }
 
-    if (url.pathname === "/api/live-status" && request.method === "GET") {
-      return handleLiveStatus();
+    if (url.pathname === "/api/naiwahub/search" && request.method === "GET") {
+      return handleNaiwahubSearch(url);
     }
 
-    // 其余路径交给静态资源层返回网页
+    if (url.pathname === "/api/naiwahub/media" && request.method === "GET") {
+      return handleNaiwahubMedia(url);
+    }
+
     if (env.ASSETS) {
       return env.ASSETS.fetch(request);
     }
