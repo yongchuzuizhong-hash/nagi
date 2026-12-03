@@ -87,7 +87,6 @@
     nlGridTitle: document.getElementById("nl-grid-title"),
     nlGrid: document.getElementById("nl-grid"),
     nlOptExtended: document.getElementById("nl-opt-extended"),
-    nlOptHideName: document.getElementById("nl-opt-hide-name"),
     nlOptSquare: document.getElementById("nl-opt-square"),
     btnNlGenerate: document.getElementById("btn-nl-generate"),
     // 填格弹窗
@@ -949,7 +948,6 @@
 
     const gridState = {
       extended: false,
-      hideName: false,
       square: false,
       cells: {}, // { [index]: { img, name, label, source } }
       editingIndex: null,
@@ -973,7 +971,6 @@
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
       if (saved && typeof saved === "object") {
         gridState.extended = Boolean(saved.extended);
-        gridState.hideName = Boolean(saved.hideName);
         gridState.square = Boolean(saved.square);
         if (saved.cells && typeof saved.cells === "object") {
           gridState.cells = saved.cells;
@@ -989,7 +986,6 @@
           STORAGE_KEY,
           JSON.stringify({
             extended: gridState.extended,
-            hideName: gridState.hideName,
             square: gridState.square,
             cells: gridState.cells,
           })
@@ -1016,7 +1012,6 @@
         : "奶家人个人喜好表";
       els.nlGrid.classList.toggle("is-square", gridState.square);
       els.nlOptExtended.checked = gridState.extended;
-      els.nlOptHideName.checked = gridState.hideName;
       els.nlOptSquare.checked = gridState.square;
 
       els.nlGrid.innerHTML = "";
@@ -1054,7 +1049,7 @@
         wrap.appendChild(avatarBtn);
         wrap.appendChild(labelBtn);
 
-        if (cell.name && !gridState.hideName) {
+        if (cell.name) {
           const nameBtn = document.createElement("button");
           nameBtn.type = "button";
           nameBtn.className = "laplace-cell__name";
@@ -1366,7 +1361,7 @@
       const avatarSize = 140;
       const gapX = 14;
       const gapY = 18;
-      const cellH = gridState.hideName ? 174 : 196;
+      const cellH = 196;
       const footerH = 24;
 
       const width = padX * 2 + cols * cellW + (cols - 1) * gapX;
@@ -1434,7 +1429,7 @@
         ctx.fillText(cell.label, x + cellW / 2, y + avatarSize + 18, cellW);
 
         // 奶龙名字（非猜奶龙模式）
-        if (cell.name && !gridState.hideName) {
+        if (cell.name) {
           ctx.fillStyle = "#645c76";
           ctx.font = '400 13px "PingFang SC", "Microsoft YaHei", sans-serif';
           ctx.fillText(cell.name, x + cellW / 2, y + avatarSize + 39, cellW);
@@ -1457,12 +1452,6 @@
     // 复选框事件
     els.nlOptExtended.addEventListener("change", () => {
       gridState.extended = els.nlOptExtended.checked;
-      saveGridState();
-      renderGrid();
-    });
-
-    els.nlOptHideName.addEventListener("change", () => {
-      gridState.hideName = els.nlOptHideName.checked;
       saveGridState();
       renderGrid();
     });
