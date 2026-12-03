@@ -1975,11 +1975,10 @@
 
       const card = document.createElement("div");
       card.className = "wenai-sticker-card";
-      card.title = sticker.name;
 
       const img = document.createElement("img");
       img.src = sticker.src;
-      img.alt = sticker.name;
+      img.alt = "";
       img.addEventListener("load", () => {
         messagesEl.scrollTop = messagesEl.scrollHeight;
       });
@@ -1989,12 +1988,7 @@
         }
       });
 
-      const caption = document.createElement("span");
-      caption.className = "wenai-sticker-card__caption";
-      caption.textContent = sticker.name;
-
       card.appendChild(img);
-      card.appendChild(caption);
       contentWrap.appendChild(card);
       messagesEl.scrollTop = messagesEl.scrollHeight;
     }
