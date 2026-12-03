@@ -316,7 +316,22 @@
           <div class="nl-hub-grid" id="nl-hub-grid">
             <!-- 由 JS 渲染奶蛙 Hub 表情列表 -->
           </div>
-          <button type="button" class="nl-hub-more-btn" id="btn-nl-hub-more" hidden>加载更多表情</button>
+          <nav class="nl-hub-pagination" id="nl-hub-pagination" aria-label="奶蛙 Hub 分页" hidden>
+            <button type="button" class="nl-hub-page-btn" id="btn-nl-hub-prev">上一页</button>
+            <div class="nl-hub-pages" id="nl-hub-pages"></div>
+            <button type="button" class="nl-hub-page-btn" id="btn-nl-hub-next">下一页</button>
+            <div class="nl-hub-jump">
+              <input
+                type="number"
+                id="nl-hub-jump-input"
+                class="nl-hub-jump-input"
+                min="1"
+                placeholder="页码"
+                aria-label="跳转到指定页码"
+              />
+              <button type="button" class="nl-hub-page-btn" id="btn-nl-hub-jump">跳转</button>
+            </div>
+          </nav>
         </div>
 
         <!-- 面板 B：自己上传图片 -->

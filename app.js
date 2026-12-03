@@ -99,7 +99,12 @@
     btnNlHubSearch: document.getElementById("btn-nl-hub-search"),
     nlHubStatus: document.getElementById("nl-hub-status"),
     nlHubGrid: document.getElementById("nl-hub-grid"),
-    btnNlHubMore: document.getElementById("btn-nl-hub-more"),
+    nlHubPagination: document.getElementById("nl-hub-pagination"),
+    nlHubPages: document.getElementById("nl-hub-pages"),
+    btnNlHubPrev: document.getElementById("btn-nl-hub-prev"),
+    btnNlHubNext: document.getElementById("btn-nl-hub-next"),
+    nlHubJumpInput: document.getElementById("nl-hub-jump-input"),
+    btnNlHubJump: document.getElementById("btn-nl-hub-jump"),
     nlNameLockBadge: document.getElementById("nl-name-lock-badge"),
     nlCellForm: document.getElementById("nl-cell-form"),
     nlCellFile: document.getElementById("nl-cell-file"),
@@ -770,7 +775,7 @@
       hubQuery: "",
       hubPage: 1,
       hubTotal: 0,
-      hubHasMore: false,
+      hubTotalPages: 1,
       hubLoadedOnce: false,
       hubLoading: false,
     };
@@ -943,37 +948,72 @@
       });
     }
 
-    function renderNaiwahubGrid(newItems = null) {
+    function renderNaiwahubGrid() {
       if (!els.nlHubGrid) return;
-      if (Array.isArray(newItems)) {
-        const frag = document.createDocumentFragment();
-        newItems.forEach((item) => frag.appendChild(createNaiwahubCard(item)));
-        els.nlHubGrid.appendChild(frag);
-        return;
-      }
       els.nlHubGrid.innerHTML = "";
       const frag = document.createDocumentFragment();
       gridState.hubItems.forEach((item) => frag.appendChild(createNaiwahubCard(item)));
       els.nlHubGrid.appendChild(frag);
     }
 
-    function updateHubMoreButton() {
-      if (!els.btnNlHubMore) return;
-      if (!gridState.hubHasMore) {
-        els.btnNlHubMore.hidden = true;
-        return;
+    function getHubPageTokens(current, total) {
+      if (total <= 7) {
+        return Array.from({ length: total }, (_, idx) => idx + 1);
       }
-      els.btnNlHubMore.hidden = false;
-      els.btnNlHubMore.disabled = gridState.hubLoading;
-      const remain = Math.max(0, gridState.hubTotal - gridState.hubItems.length);
-      els.btnNlHubMore.textContent = gridState.hubLoading
-        ? "正在加载下一页..."
-        : remain > 0
-          ? `加载更多（还有约 ${remain} 张）`
-          : "加载更多";
+      const tokens = [1];
+      const start = Math.max(2, current - 1);
+      const end = Math.min(total - 1, current + 1);
+      if (start > 2) tokens.push("...");
+      for (let p = start; p <= end; p += 1) tokens.push(p);
+      if (end < total - 1) tokens.push("...");
+      tokens.push(total);
+      return tokens;
     }
 
-    async function fetchNaiwahubItems(query = "", { append = false } = {}) {
+    function renderHubPagination() {
+      if (!els.nlHubPagination || !els.nlHubPages) return;
+      const totalPages = gridState.hubTotalPages;
+      if (totalPages <= 1 || gridState.hubTotal === 0) {
+        els.nlHubPagination.hidden = true;
+        return;
+      }
+      els.nlHubPagination.hidden = false;
+      const current = gridState.hubPage;
+      const disabled = gridState.hubLoading;
+
+      if (els.btnNlHubPrev) els.btnNlHubPrev.disabled = disabled || current <= 1;
+      if (els.btnNlHubNext) els.btnNlHubNext.disabled = disabled || current >= totalPages;
+      if (els.nlHubJumpInput) {
+        els.nlHubJumpInput.max = String(totalPages);
+        els.nlHubJumpInput.placeholder = `${current}/${totalPages}`;
+      }
+      if (els.btnNlHubJump) els.btnNlHubJump.disabled = disabled;
+
+      els.nlHubPages.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      getHubPageTokens(current, totalPages).forEach((token) => {
+        if (token === "...") {
+          const span = document.createElement("span");
+          span.className = "nl-hub-ellipsis";
+          span.textContent = "…";
+          frag.appendChild(span);
+          return;
+        }
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "nl-hub-page-btn";
+        if (token === current) btn.classList.add("is-active");
+        btn.textContent = String(token);
+        btn.disabled = disabled || token === current;
+        btn.addEventListener("click", () => {
+          fetchNaiwahubItems(gridState.hubQuery, token);
+        });
+        frag.appendChild(btn);
+      });
+      els.nlHubPages.appendChild(frag);
+    }
+
+    async function fetchNaiwahubItems(query = "", page = 1) {
       if (!API_CONFIG.naiwahubSearchUrl) {
         if (els.nlHubStatus) {
           els.nlHubStatus.textContent =
@@ -981,15 +1021,16 @@
         }
         return;
       }
-      if (gridState.hubLoading && append) return;
 
       const reqId = ++hubReqSeq;
-      const targetPage = append ? gridState.hubPage + 1 : 1;
+      const targetPage = Math.max(1, Math.floor(Number(page) || 1));
       gridState.hubLoading = true;
-      updateHubMoreButton();
+      renderHubPagination();
 
-      if (!append && els.nlHubStatus) {
-        els.nlHubStatus.textContent = query ? `正在搜索「${query}」...` : "正在加载奶蛙 Hub 全部表情...";
+      if (els.nlHubStatus) {
+        els.nlHubStatus.textContent = query
+          ? `正在搜索「${query}」（第 ${targetPage} 页）...`
+          : `正在加载奶蛙 Hub 第 ${targetPage} 页...`;
       }
 
       try {
@@ -1004,53 +1045,37 @@
         const res = await fetch(url);
         const json = await res.json();
         if (reqId !== hubReqSeq) return;
+
         const incoming = Array.isArray(json.items) ? json.items : [];
+        const total = Number(json.total) || incoming.length;
+        const totalPages = Math.max(1, Math.ceil(total / 100));
 
-        let appended = null;
-        if (append) {
-          const existingIds = new Set(gridState.hubItems.map((it) => it.id));
-          appended = [];
-          incoming.forEach((it) => {
-            if (!existingIds.has(it.id)) {
-              existingIds.add(it.id);
-              gridState.hubItems.push(it);
-              appended.push(it);
-            }
-          });
-        } else {
-          gridState.hubItems = incoming;
-          if (els.nlHubGrid) els.nlHubGrid.scrollTop = 0;
-        }
-
+        gridState.hubItems = incoming;
         gridState.hubQuery = query;
-        gridState.hubPage = targetPage;
-        gridState.hubTotal = Number(json.total) || gridState.hubItems.length;
-        gridState.hubHasMore =
-          Boolean(json.hasMore) &&
-          incoming.length > 0 &&
-          (!append || appended.length > 0) &&
-          gridState.hubItems.length < gridState.hubTotal;
+        gridState.hubPage = Math.min(targetPage, totalPages);
+        gridState.hubTotal = total;
+        gridState.hubTotalPages = totalPages;
         gridState.hubLoadedOnce = true;
 
+        if (els.nlHubGrid) els.nlHubGrid.scrollTop = 0;
+
         if (els.nlHubStatus) {
-          if (gridState.hubItems.length > 0) {
-            els.nlHubStatus.textContent = `共找到 ${gridState.hubTotal} 张，已显示 ${gridState.hubItems.length} 张${
-              gridState.hubHasMore ? "（下滑继续加载全部）" : "（已全部显示）"
-            }`;
+          if (incoming.length > 0) {
+            els.nlHubStatus.textContent = `共找到 ${total} 张，第 ${gridState.hubPage} / ${totalPages} 页（本页 ${incoming.length} 张）`;
           } else {
             els.nlHubStatus.textContent = "没有搜到相关表情，换个关键词试试吧";
           }
         }
-        renderNaiwahubGrid(append ? appended : null);
+        renderNaiwahubGrid();
       } catch {
         if (reqId !== hubReqSeq) return;
-        if (!append && els.nlHubStatus) {
+        if (els.nlHubStatus) {
           els.nlHubStatus.textContent = "加载奶蛙 Hub 失败，请稍后重试或切到「自己上传图片」";
         }
       } finally {
         if (reqId === hubReqSeq) {
           gridState.hubLoading = false;
-          updateHubMoreButton();
+          renderHubPagination();
         }
       }
     }
@@ -1267,41 +1292,58 @@
       btn.addEventListener("click", () => switchSourceTab(btn.dataset.nlSource));
     });
 
-    // 奶蛙 Hub 搜索（按钮点击 + 回车 + 输入防抖）
+    // 奶蛙 Hub 搜索（按钮点击 + 回车 + 输入防抖，重置回第 1 页）
     if (els.btnNlHubSearch) {
       els.btnNlHubSearch.addEventListener("click", () => {
-        fetchNaiwahubItems(els.nlHubQuery.value.trim(), { append: false });
+        fetchNaiwahubItems(els.nlHubQuery.value.trim(), 1);
       });
     }
     if (els.nlHubQuery) {
       els.nlHubQuery.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
-          fetchNaiwahubItems(els.nlHubQuery.value.trim(), { append: false });
+          fetchNaiwahubItems(els.nlHubQuery.value.trim(), 1);
         }
       });
       els.nlHubQuery.addEventListener("input", () => {
         clearTimeout(hubSearchTimer);
         hubSearchTimer = setTimeout(() => {
-          fetchNaiwahubItems(els.nlHubQuery.value.trim(), { append: false });
+          fetchNaiwahubItems(els.nlHubQuery.value.trim(), 1);
         }, 420);
       });
     }
 
-    // 奶蛙 Hub 滚动到底部自动无缝加载下一页 + 点击按钮加载更多
-    if (els.btnNlHubMore) {
-      els.btnNlHubMore.addEventListener("click", () => {
-        if (gridState.hubHasMore && !gridState.hubLoading) {
-          fetchNaiwahubItems(gridState.hubQuery, { append: true });
+    // 奶蛙 Hub 分页切换与跳页
+    if (els.btnNlHubPrev) {
+      els.btnNlHubPrev.addEventListener("click", () => {
+        if (gridState.hubPage > 1 && !gridState.hubLoading) {
+          fetchNaiwahubItems(gridState.hubQuery, gridState.hubPage - 1);
         }
       });
     }
-    if (els.nlHubGrid) {
-      els.nlHubGrid.addEventListener("scroll", () => {
-        if (!gridState.hubHasMore || gridState.hubLoading) return;
-        const { scrollTop, clientHeight, scrollHeight } = els.nlHubGrid;
-        if (scrollTop + clientHeight >= scrollHeight - 90) {
-          fetchNaiwahubItems(gridState.hubQuery, { append: true });
+    if (els.btnNlHubNext) {
+      els.btnNlHubNext.addEventListener("click", () => {
+        if (gridState.hubPage < gridState.hubTotalPages && !gridState.hubLoading) {
+          fetchNaiwahubItems(gridState.hubQuery, gridState.hubPage + 1);
+        }
+      });
+    }
+    const handleHubJump = () => {
+      if (!els.nlHubJumpInput || gridState.hubLoading) return;
+      const val = Math.floor(Number(els.nlHubJumpInput.value));
+      if (!val || val < 1) return;
+      const target = Math.min(gridState.hubTotalPages, val);
+      els.nlHubJumpInput.value = "";
+      fetchNaiwahubItems(gridState.hubQuery, target);
+    };
+    if (els.btnNlHubJump) {
+      els.btnNlHubJump.addEventListener("click", handleHubJump);
+    }
+    if (els.nlHubJumpInput) {
+      els.nlHubJumpInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleHubJump();
         }
       });
     }
