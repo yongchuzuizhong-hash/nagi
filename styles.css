@@ -9,10 +9,10 @@
   --bg-grad-mid: #f2edf8;
   --bg-grad-end: #e9e0f2;
 
-  --surface-header: rgba(247, 244, 251, 0.84);
-  --surface-random: rgba(255, 253, 255, 0.94);
-  --surface-filter: rgba(252, 250, 255, 0.9);
-  --surface-card: rgba(255, 254, 255, 0.96);
+  --surface-header: rgba(247, 244, 251, 0.72);
+  --surface-random: rgba(255, 253, 255, 0.48);
+  --surface-filter: rgba(252, 250, 255, 0.42);
+  --surface-card: rgba(255, 254, 255, 0.56);
 
   /* 霞间凪薰衣草紫强调色体系（映射 sbhzm/sb9on0 鼠尾草绿层级） */
   --accent: #7e6bc4;
@@ -67,16 +67,25 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* 奶家人个人喜好表页面专属黑白奶蛙/奶龙拼贴背景 */
-body.is-nailong-page::before {
+/* 全站默认背景：柔和半透明霞间凪插画（正片叠底自然融去白底） */
+body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
+  background: url("./site-bg.webp") center 42% / min(86vh, 880px) no-repeat;
+  opacity: 0.28;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* 奶家人个人喜好表页面专属黑白奶蛙/奶龙拼贴背景 */
+body.is-nailong-page::before {
   background:
     linear-gradient(180deg, rgba(248, 246, 253, 0.72) 0%, rgba(244, 242, 250, 0.76) 100%),
     url("./nailong-bg.webp") center / cover no-repeat;
-  pointer-events: none;
+  opacity: 1;
+  mix-blend-mode: normal;
 }
 
 body.is-nailong-page .laplace-card {
@@ -1112,13 +1121,14 @@ a {
   padding: 0 18px;
   border-radius: 12px;
   border: 1px solid var(--border-input);
-  background: #ffffff;
+  background: transparent;
   font-size: 15px;
   outline: none;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease;
 }
 
 .search-form__input:focus {
+  background: rgba(255, 255, 255, 0.25);
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
@@ -1203,7 +1213,7 @@ a {
   padding: 0 13px;
   border-radius: 999px;
   border: 1px solid var(--border-card);
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.45);
   color: var(--text-sub);
   font-size: 13px;
   font-weight: 500;
@@ -1423,7 +1433,7 @@ a {
   padding: 0 10px;
   border-radius: 8px;
   border: 1px solid var(--border-input);
-  background: #ffffff;
+  background: transparent;
   font-size: 14px;
   text-align: center;
   outline: none;
@@ -1468,6 +1478,21 @@ a {
   font-size: 18px;
   font-weight: 700;
   color: var(--text-main);
+}
+
+.modal-card__title--with-sticker {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 30px;
+}
+
+.modal-title-sticker {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
 }
 
 .modal-card__sub {
