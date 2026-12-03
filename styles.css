@@ -996,6 +996,37 @@ body.is-dragging-rail * {
   }
 }
 
+/* ==================== 右侧整列动图装饰带 ==================== */
+.right-deco-strip {
+  position: fixed;
+  top: 84px;
+  right: 12px;
+  bottom: 12px;
+  width: clamp(64px, calc((100vw - 1152px) / 2 - 16px), 116px);
+  z-index: 20;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  filter: drop-shadow(0 4px 10px rgba(84, 68, 136, 0.16));
+}
+
+.right-deco-strip__img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  display: block;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1259px) {
+  .right-deco-strip {
+    display: none;
+  }
+}
+
 /* ==================== 主内容容器（max-w-6xl = 1152px） ==================== */
 .main-container {
   width: 100%;

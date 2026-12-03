@@ -1687,6 +1687,36 @@
     }
   }
 
+  /* ==================== 右侧整列完整动图自适应排布 ==================== */
+  function initRightDecoStrip() {
+    const strip = document.querySelector(".right-deco-strip");
+    if (!strip) return;
+
+    let lastCount = -1;
+    function syncStripCount() {
+      const rect = strip.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const itemSize = rect.width;
+      const gap = 8;
+      const count = Math.max(1, Math.floor((rect.height + gap) / (itemSize + gap)));
+      if (count === lastCount) return;
+      lastCount = count;
+      strip.innerHTML = "";
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < count; i += 1) {
+        const img = document.createElement("img");
+        img.className = "right-deco-strip__img";
+        img.src = "./right-deco.gif";
+        img.alt = "";
+        frag.appendChild(img);
+      }
+      strip.appendChild(frag);
+    }
+
+    syncStripCount();
+    window.addEventListener("resize", syncStripCount);
+  }
+
   function init() {
     renderFilterTags();
     renderComposerTags();
@@ -1697,6 +1727,7 @@
     initAvatarSwitch();
     initNailongGrid();
     initFancyInteractions();
+    initRightDecoStrip();
     loadMemesFromDb();
   }
 
