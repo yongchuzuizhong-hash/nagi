@@ -679,7 +679,7 @@
     const PAGE_TITLES = {
       memes: "霞间凪烂梗库",
       nailong: "奶家人个人喜好表 · 霞间凪烂梗库",
-      quiz: "口算测试 · 霞间凪烂梗库",
+      quiz: "凪丽测试 · 霞间凪烂梗库",
     };
 
     function switchPage(pageId) {
@@ -690,6 +690,7 @@
       els.pageViews.forEach((view) => {
         view.classList.toggle("is-active", view.id === `page-${pageId}`);
       });
+      document.body.classList.toggle("is-nailong-page", pageId === "nailong");
       document.title = PAGE_TITLES[pageId];
       if (window.location.hash !== `#${pageId}`) {
         history.replaceState(null, "", `#${pageId}`);

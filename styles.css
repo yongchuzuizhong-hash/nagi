@@ -67,6 +67,32 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* 奶家人个人喜好表页面专属黑白奶蛙/奶龙拼贴背景 */
+body.is-nailong-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(248, 246, 253, 0.72) 0%, rgba(244, 242, 250, 0.76) 100%),
+    url("./nailong-bg.webp") center / cover no-repeat;
+  pointer-events: none;
+}
+
+body.is-nailong-page .laplace-card {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(8px);
+}
+
+body.is-nailong-page .grid-page__header,
+body.is-nailong-page .laplace-controls {
+  padding: 12px 20px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 2px 12px rgba(56, 42, 92, 0.06);
+}
+
 button,
 input,
 textarea {
