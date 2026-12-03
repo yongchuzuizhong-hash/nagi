@@ -72,9 +72,10 @@ function parseNaiwahubHtml(html) {
       mediaPath,
       imageUrl: `/api/naiwahub/media?path=${encodeURIComponent(mediaPath)}`,
     });
-    if (items.length >= 60) break;
   }
-  return items;
+  const totalMatch = html.match(/找到\s*(\d+)\s*张表情/);
+  const total = totalMatch ? Number(totalMatch[1]) : items.length;
+  return { items, total };
 }
 
 /* ==================== 烂梗库 API ==================== */
@@ -126,9 +127,14 @@ async function handlePostMeme(request, env) {
 /* ==================== 奶蛙 Hub 导入代理 API ==================== */
 async function handleNaiwahubSearch(url) {
   const q = (url.searchParams.get("q") || "").trim().slice(0, 60);
-  const targetUrl = q
-    ? `${NAIWAHUB_ORIGIN}/zh/memes?q=${encodeURIComponent(q)}`
-    : `${NAIWAHUB_ORIGIN}/zh`;
+  const page = Math.max(1, Math.min(100, Number(url.searchParams.get("page")) || 1));
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (page > 1) params.set("page", String(page));
+  const qs = params.toString();
+  const targetUrl = qs
+    ? `${NAIWAHUB_ORIGIN}/zh/memes?${qs}`
+    : `${NAIWAHUB_ORIGIN}/zh/memes`;
 
   try {
     const resp = await fetch(targetUrl, {
@@ -141,17 +147,18 @@ async function handleNaiwahubSearch(url) {
       cf: { cacheTtl: 600, cacheEverything: true },
     });
     if (!resp.ok) {
-      return jsonResponse({ error: `奶蛙 Hub 响应异常 (${resp.status})`, items: [] }, 502);
+      return jsonResponse({ error: `奶蛙 Hub 响应异常 (${resp.status})`, items: [], total: 0, page, hasMore: false }, 502);
     }
     const html = await resp.text();
-    const items = parseNaiwahubHtml(html);
+    const { items, total } = parseNaiwahubHtml(html);
+    const hasMore = items.length > 0 && page * 100 < total;
     return jsonResponse(
-      { items, query: q },
+      { items, total, page, hasMore, query: q },
       200,
       { "Cache-Control": "public, max-age=300" }
     );
   } catch {
-    return jsonResponse({ error: "连接奶蛙 Hub 失败，请稍后重试", items: [] }, 502);
+    return jsonResponse({ error: "连接奶蛙 Hub 失败，请稍后重试", items: [], total: 0, page, hasMore: false }, 502);
   }
 }
 

@@ -332,6 +332,12 @@ a {
   color: var(--text-sub);
 }
 
+.grid-page__source {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
 .laplace-card {
   width: 100%;
   max-width: 800px;
@@ -642,6 +648,29 @@ a {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.nl-hub-more-btn {
+  width: 100%;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--border-card);
+  background: #faf8fd;
+  color: var(--accent-deep);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.nl-hub-more-btn:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.nl-hub-more-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .nl-fields-row {

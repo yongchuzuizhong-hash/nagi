@@ -99,6 +99,7 @@
     btnNlHubSearch: document.getElementById("btn-nl-hub-search"),
     nlHubStatus: document.getElementById("nl-hub-status"),
     nlHubGrid: document.getElementById("nl-hub-grid"),
+    btnNlHubMore: document.getElementById("btn-nl-hub-more"),
     nlNameLockBadge: document.getElementById("nl-name-lock-badge"),
     nlCellForm: document.getElementById("nl-cell-form"),
     nlCellFile: document.getElementById("nl-cell-file"),
@@ -766,6 +767,10 @@
       pendingSource: "local", // naiwahub | local
       pendingLockedName: "",
       hubItems: [],
+      hubQuery: "",
+      hubPage: 1,
+      hubTotal: 0,
+      hubHasMore: false,
       hubLoadedOnce: false,
       hubLoading: false,
     };
@@ -930,7 +935,23 @@
       });
     }
 
-    async function fetchNaiwahubItems(query = "") {
+    function updateHubMoreButton() {
+      if (!els.btnNlHubMore) return;
+      if (!gridState.hubHasMore) {
+        els.btnNlHubMore.hidden = true;
+        return;
+      }
+      els.btnNlHubMore.hidden = false;
+      els.btnNlHubMore.disabled = gridState.hubLoading;
+      const remain = Math.max(0, gridState.hubTotal - gridState.hubItems.length);
+      els.btnNlHubMore.textContent = gridState.hubLoading
+        ? "正在加载下一页..."
+        : remain > 0
+          ? `加载更多（还有约 ${remain} 张）`
+          : "加载更多";
+    }
+
+    async function fetchNaiwahubItems(query = "", { append = false } = {}) {
       if (!API_CONFIG.naiwahubSearchUrl) {
         if (els.nlHubStatus) {
           els.nlHubStatus.textContent =
@@ -938,32 +959,65 @@
         }
         return;
       }
+      if (gridState.hubLoading && append) return;
+
+      const targetPage = append ? gridState.hubPage + 1 : 1;
       gridState.hubLoading = true;
-      if (els.nlHubStatus) {
-        els.nlHubStatus.textContent = query ? `正在搜索「${query}」...` : "正在加载奶蛙 Hub 热门表情...";
+      updateHubMoreButton();
+
+      if (!append && els.nlHubStatus) {
+        els.nlHubStatus.textContent = query ? `正在搜索「${query}」...` : "正在加载奶蛙 Hub 全部表情...";
       }
+
       try {
-        const url = query
-          ? `${API_CONFIG.naiwahubSearchUrl}?q=${encodeURIComponent(query)}`
+        const params = new URLSearchParams();
+        if (query) params.set("q", query);
+        if (targetPage > 1) params.set("page", String(targetPage));
+        const qs = params.toString();
+        const url = qs
+          ? `${API_CONFIG.naiwahubSearchUrl}?${qs}`
           : API_CONFIG.naiwahubSearchUrl;
+
         const res = await fetch(url);
         const json = await res.json();
-        const items = Array.isArray(json.items) ? json.items : [];
-        gridState.hubItems = items;
+        const incoming = Array.isArray(json.items) ? json.items : [];
+
+        if (append) {
+          const existingIds = new Set(gridState.hubItems.map((it) => it.id));
+          incoming.forEach((it) => {
+            if (!existingIds.has(it.id)) {
+              existingIds.add(it.id);
+              gridState.hubItems.push(it);
+            }
+          });
+        } else {
+          gridState.hubItems = incoming;
+          if (els.nlHubGrid) els.nlHubGrid.scrollTop = 0;
+        }
+
+        gridState.hubQuery = query;
+        gridState.hubPage = targetPage;
+        gridState.hubTotal = Number(json.total) || gridState.hubItems.length;
+        gridState.hubHasMore = Boolean(json.hasMore) && incoming.length > 0;
         gridState.hubLoadedOnce = true;
+
         if (els.nlHubStatus) {
-          els.nlHubStatus.textContent =
-            items.length > 0
-              ? `已加载 ${items.length} 张奶蛙 Hub 表情（点击选中后自动使用网站原名）`
-              : "没有搜到相关表情，换个关键词试试吧";
+          if (gridState.hubItems.length > 0) {
+            els.nlHubStatus.textContent = `共找到 ${gridState.hubTotal} 张，已显示 ${gridState.hubItems.length} 张${
+              gridState.hubHasMore ? "（下滑继续加载全部）" : "（已全部显示）"
+            }`;
+          } else {
+            els.nlHubStatus.textContent = "没有搜到相关表情，换个关键词试试吧";
+          }
         }
         renderNaiwahubGrid();
       } catch {
-        if (els.nlHubStatus) {
+        if (!append && els.nlHubStatus) {
           els.nlHubStatus.textContent = "加载奶蛙 Hub 失败，请稍后重试或切到「自己上传图片」";
         }
       } finally {
         gridState.hubLoading = false;
+        updateHubMoreButton();
       }
     }
 
@@ -1068,7 +1122,7 @@
       const gapX = 14;
       const gapY = 18;
       const cellH = gridState.hideName ? 174 : 196;
-      const footerH = 62;
+      const footerH = 24;
 
       const width = padX * 2 + cols * cellW + (cols - 1) * gapX;
       const height = topTitleH + rows * cellH + (rows - 1) * gapY + footerH;
@@ -1142,20 +1196,6 @@
         }
       }
 
-      // 底部两行水印
-      ctx.fillStyle = "#9088a4";
-      ctx.font = '400 11px "PingFang SC", "Microsoft YaHei", sans-serif';
-      ctx.fillText(
-        "@ nagi.yongchuzuizhong.workers.dev/#nailong · 霞间凪烂梗库 · 禁止商业、盈利用途",
-        width / 2,
-        height - 34
-      );
-      ctx.fillText(
-        "inspired by laplace.live/grid & 神奇海螺试验场",
-        width / 2,
-        height - 16
-      );
-
       try {
         const pngDataUrl = canvas.toDataURL("image/png");
         els.nlExportImg.src = pngDataUrl;
@@ -1196,21 +1236,39 @@
     // 奶蛙 Hub 搜索（按钮点击 + 回车 + 输入防抖）
     if (els.btnNlHubSearch) {
       els.btnNlHubSearch.addEventListener("click", () => {
-        fetchNaiwahubItems(els.nlHubQuery.value.trim());
+        fetchNaiwahubItems(els.nlHubQuery.value.trim(), { append: false });
       });
     }
     if (els.nlHubQuery) {
       els.nlHubQuery.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
-          fetchNaiwahubItems(els.nlHubQuery.value.trim());
+          fetchNaiwahubItems(els.nlHubQuery.value.trim(), { append: false });
         }
       });
       els.nlHubQuery.addEventListener("input", () => {
         clearTimeout(hubSearchTimer);
         hubSearchTimer = setTimeout(() => {
-          fetchNaiwahubItems(els.nlHubQuery.value.trim());
+          fetchNaiwahubItems(els.nlHubQuery.value.trim(), { append: false });
         }, 420);
+      });
+    }
+
+    // 奶蛙 Hub 滚动到底部自动无缝加载下一页 + 点击按钮加载更多
+    if (els.btnNlHubMore) {
+      els.btnNlHubMore.addEventListener("click", () => {
+        if (gridState.hubHasMore && !gridState.hubLoading) {
+          fetchNaiwahubItems(gridState.hubQuery, { append: true });
+        }
+      });
+    }
+    if (els.nlHubGrid) {
+      els.nlHubGrid.addEventListener("scroll", () => {
+        if (!gridState.hubHasMore || gridState.hubLoading) return;
+        const { scrollTop, clientHeight, scrollHeight } = els.nlHubGrid;
+        if (scrollTop + clientHeight >= scrollHeight - 90) {
+          fetchNaiwahubItems(gridState.hubQuery, { append: true });
+        }
       });
     }
 
