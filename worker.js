@@ -189,6 +189,115 @@ async function handleNaiwahubMedia(url) {
   }
 }
 
+/* ==================== 凪文爱 AI 角色对话代理 API ==================== */
+async function handleChatProxy(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: "请求数据格式错误" }, 400);
+  }
+
+  const rawMessages = Array.isArray(body.messages) ? body.messages : [];
+  const systemPrompt = typeof body.systemPrompt === "string" ? body.systemPrompt.slice(0, 8000) : "";
+
+  // 优先使用用户自带 Key，其次回退到 Cloudflare Worker 环境变量（如已配置）
+  const userKey = typeof body.apiKey === "string" ? body.apiKey.trim() : "";
+  const apiKey = userKey || (env.AI_API_KEY || "").trim();
+  if (!apiKey) {
+    return jsonResponse({ fallback: true, error: "未配置 AI 接口 Key" }, 200);
+  }
+
+  const rawBase =
+    (userKey && typeof body.apiBase === "string" && body.apiBase.trim()) ||
+    (env.AI_BASE_URL || "https://api.deepseek.com/v1").trim();
+  if (!/^https:\/\/[a-zA-Z0-9.-]+(?::\d+)?(?:\/[^\s]*)?$/.test(rawBase)) {
+    return jsonResponse({ error: "API Base URL 必须为合法的 https:// 地址" }, 400);
+  }
+  const model =
+    (userKey && typeof body.model === "string" && body.model.trim()) ||
+    (env.AI_MODEL || "deepseek-v4-pro").trim();
+
+  const messages = [];
+  if (systemPrompt) {
+    messages.push({ role: "system", content: systemPrompt });
+  }
+  for (const m of rawMessages.slice(-20)) {
+    if (!m || (m.role !== "user" && m.role !== "assistant")) continue;
+    const content = typeof m.content === "string" ? m.content.trim().slice(0, 2000) : "";
+    if (content) messages.push({ role: m.role, content });
+  }
+  if (messages.length === 0) {
+    return jsonResponse({ error: "对话消息不能为空" }, 400);
+  }
+
+  const endpoint = `${rawBase.replace(/\/+$/, "")}/chat/completions`;
+  try {
+    const resp = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages,
+        temperature: 0.85,
+        max_tokens: 512,
+      }),
+    });
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => "");
+      return jsonResponse(
+        { error: `AI 接口返回异常 (${resp.status})`, detail: errText.slice(0, 240) },
+        502
+      );
+    }
+    const data = await resp.json();
+    const reply = data?.choices?.[0]?.message?.content?.trim() || "";
+    if (!reply) {
+      return jsonResponse({ error: "AI 接口未返回有效内容" }, 502);
+    }
+    return jsonResponse({ reply, model, viaServerKey: !userKey });
+  } catch {
+    return jsonResponse({ error: "连接 AI 接口失败，请检查 Base URL 或稍后重试" }, 502);
+  }
+}
+
+/* ==================== 拉取 OpenAI 兼容模型列表代理 ==================== */
+async function handleFetchModels(request) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: "请求格式错误" }, 400);
+  }
+  const rawBase = typeof body.apiBase === "string" ? body.apiBase.trim() : "";
+  const apiKey = typeof body.apiKey === "string" ? body.apiKey.trim() : "";
+  if (!/^https:\/\/[a-zA-Z0-9.-]+(?::\d+)?(?:\/[^\s]*)?$/.test(rawBase)) {
+    return jsonResponse({ error: "请先填写合法的 https:// API Base URL" }, 400);
+  }
+  if (!apiKey) {
+    return jsonResponse({ error: "请先填写 API Key 再拉取模型" }, 400);
+  }
+  const endpoint = `${rawBase.replace(/\/+$/, "")}/models`;
+  try {
+    const resp = await fetch(endpoint, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    if (!resp.ok) {
+      return jsonResponse({ error: `拉取模型列表失败 (${resp.status})` }, 502);
+    }
+    const data = await resp.json();
+    const list = Array.isArray(data?.data) ? data.data : [];
+    const models = [...new Set(list.map((m) => (typeof m?.id === "string" ? m.id.trim() : "")).filter(Boolean))].sort();
+    return jsonResponse({ models });
+  } catch {
+    return jsonResponse({ error: "连接模型列表接口失败，请检查 Base URL" }, 502);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -205,6 +314,14 @@ export default {
 
     if (url.pathname === "/api/naiwahub/media" && request.method === "GET") {
       return handleNaiwahubMedia(url);
+    }
+
+    if (url.pathname === "/api/chat" && request.method === "POST") {
+      return handleChatProxy(request, env);
+    }
+
+    if (url.pathname === "/api/models" && request.method === "POST") {
+      return handleFetchModels(request);
     }
 
     if (env.ASSETS) {

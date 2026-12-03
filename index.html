@@ -219,14 +219,58 @@
         </section>
       </div>
 
-      <!-- ==================== 页面 4：凪文爱（预留） ==================== -->
+      <!-- ==================== 页面 4：凪文爱（霞间凪 AI 角色卡 & 对话） ==================== -->
       <div class="page-view" id="page-wenai">
-        <section class="empty-card placeholder-page">
-          <span class="tag-pill-static">即将上线</span>
-          <h2 class="empty-card__title">凪文爱</h2>
-          <p class="empty-card__desc">凪文爱即将开放，敬请期待。</p>
-          <button type="button" class="page-btn" data-go-page="memes">返回烂梗库</button>
-        </section>
+        <div class="wenai-layout">
+          <!-- 左侧：霞间凪角色卡档案 -->
+          <aside class="wenai-card" aria-label="霞间凪 AI 角色卡">
+            <div class="wenai-card__banner">
+              <div class="wenai-card__avatar-wrap">
+                <img class="wenai-card__avatar" src="./avatar.jpg" alt="霞间凪_Nagi" />
+                <span class="wenai-card__online" title="在线营业中"></span>
+              </div>
+              <div class="wenai-card__identity">
+                <h2 class="wenai-card__name">霞间凪_Nagi</h2>
+                <p class="wenai-card__motto">「hello happiness」于是我开始爱上身边的一切 ᵔᴗᵔ</p>
+              </div>
+            </div>
+
+            <details class="wenai-card__details">
+              <summary class="wenai-card__summary">查看角色卡设定（B 站切片 &amp; 社区总结）</summary>
+              <div class="wenai-card__bio" id="wenai-card-bio"></div>
+            </details>
+
+            <div class="wenai-card__actions">
+              <button type="button" class="wenai-mini-btn" id="btn-wenai-copy-prompt">复制角色 Prompt</button>
+              <button type="button" class="wenai-mini-btn" id="btn-wenai-export-json">导出酒馆卡 JSON</button>
+            </div>
+          </aside>
+
+          <!-- 右侧：实时对话窗口 -->
+          <section class="wenai-chat" aria-label="与霞间凪对话">
+            <header class="wenai-chat__head">
+              <div class="wenai-chat__head-right">
+                <button type="button" class="wenai-head-btn" id="btn-wenai-api">配置 AI 接口</button>
+                <button type="button" class="wenai-head-btn" id="btn-wenai-reset">重置对话</button>
+              </div>
+            </header>
+
+            <div class="wenai-chat__messages" id="wenai-messages" aria-live="polite">
+              <!-- 由 JS 渲染消息气泡 -->
+            </div>
+
+            <form class="wenai-chat__form" id="wenai-chat-form">
+              <textarea
+                id="wenai-input"
+                class="wenai-chat__input"
+                rows="1"
+                maxlength="600"
+                placeholder="跟霞间凪说点什么吧...（Enter 发送，Shift+Enter 换行）"
+              ></textarea>
+              <button type="submit" class="btn-upload wenai-send-btn" id="btn-wenai-send">发送</button>
+            </form>
+          </section>
+        </div>
       </div>
     </main>
   </div>
@@ -406,6 +450,66 @@
         <a id="btn-nl-download" class="btn-upload" download="奶家人个人喜好表.png" href="#">下载上述图片</a>
         <p class="nl-export-tip">在微博、微信、QQ 等应用中，可长按上方图片保存</p>
       </div>
+    </div>
+  </div>
+
+  <!-- ==================== 凪文爱 AI 接口配置弹窗 ==================== -->
+  <div class="modal-backdrop" id="wenai-api-modal" role="dialog" aria-modal="true" aria-labelledby="wenai-api-title" hidden>
+    <div class="modal-card modal-card--picker">
+      <div class="modal-card__header">
+        <div>
+          <h2 id="wenai-api-title" class="modal-card__title">配置 AI 大模型接口</h2>
+          <p class="modal-card__sub">支持任意 OpenAI 兼容接口（如 DeepSeek / 硅基流动 / OpenAI），Key 仅保存在你本地浏览器</p>
+        </div>
+        <button type="button" class="icon-close" id="btn-close-wenai-api" aria-label="关闭弹窗">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="wenai-api-form" class="composer-form">
+        <div class="wenai-presets">
+          <button type="button" class="wenai-mini-btn" data-api-preset="deepseek">DeepSeek</button>
+          <button type="button" class="wenai-mini-btn" data-api-preset="siliconflow">硅基流动</button>
+          <button type="button" class="wenai-mini-btn" data-api-preset="openai">OpenAI</button>
+        </div>
+
+        <div class="form-field">
+          <label for="wenai-api-base" class="form-field__label">API Base URL</label>
+          <input
+            type="url"
+            id="wenai-api-base"
+            class="search-form__input nl-compact-input"
+            placeholder="例如 https://api.deepseek.com/v1"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="wenai-api-key" class="form-field__label">API Key</label>
+          <input
+            type="password"
+            id="wenai-api-key"
+            class="search-form__input nl-compact-input"
+            placeholder="sk-..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="form-field">
+          <label for="wenai-api-model" class="form-field__label">选择模型（Model）</label>
+          <div class="wenai-model-row">
+            <select id="wenai-api-model" class="search-form__input nl-compact-input wenai-model-select"></select>
+            <button type="button" class="wenai-head-btn wenai-fetch-models-btn" id="btn-wenai-fetch-models">拉取模型</button>
+          </div>
+        </div>
+
+        <div class="modal-card__footer">
+          <button type="button" class="page-btn" id="btn-wenai-api-clear">清空配置（切回内置）</button>
+          <button type="submit" class="btn-upload">保存并启用</button>
+        </div>
+      </form>
     </div>
   </div>
 
