@@ -958,6 +958,44 @@ a {
   }
 }
 
+/* 左侧栏长按拖动排序样式 */
+body.is-dragging-rail,
+body.is-dragging-rail * {
+  user-select: none !important;
+  cursor: grabbing !important;
+}
+
+.side-rail__btn {
+  touch-action: none;
+}
+
+.side-rail__btn.is-dragging {
+  position: fixed;
+  z-index: 95;
+  margin: 0;
+  pointer-events: none;
+  transform: scale(1.05);
+  border-color: var(--accent);
+  background: rgba(255, 253, 255, 0.96);
+  color: var(--accent-deep);
+  box-shadow: 0 14px 30px rgba(92, 70, 164, 0.28), 0 0 0 2px rgba(184, 168, 232, 0.65);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease;
+}
+
+.side-rail__placeholder {
+  border-radius: 0 999px 999px 0;
+  border: 1.5px dashed var(--accent-border);
+  background: rgba(126, 107, 196, 0.1);
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1349px) {
+  .side-rail__placeholder {
+    border-radius: 999px;
+  }
+}
+
 /* ==================== 主内容容器（max-w-6xl = 1152px） ==================== */
 .main-container {
   width: 100%;

@@ -680,6 +680,7 @@
       memes: "霞间凪烂梗库",
       nailong: "奶家人个人喜好表 · 霞间凪烂梗库",
       quiz: "凪力测试 · 霞间凪烂梗库",
+      wenai: "凪文爱 · 霞间凪烂梗库",
     };
 
     function switchPage(pageId) {
@@ -698,9 +699,191 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    const ORDER_STORAGE_KEY = "nagi_side_rail_order_v1";
+    const rail = document.querySelector(".side-rail");
+
+    // 恢复上次自定义排序
+    if (rail) {
+      try {
+        const savedOrder = JSON.parse(localStorage.getItem(ORDER_STORAGE_KEY) || "null");
+        if (Array.isArray(savedOrder) && savedOrder.length > 0) {
+          const btnMap = new Map(
+            Array.from(rail.querySelectorAll(".side-rail__btn")).map((b) => [b.dataset.page, b])
+          );
+          savedOrder.forEach((pageId) => {
+            const btn = btnMap.get(pageId);
+            if (btn) {
+              rail.appendChild(btn);
+              btnMap.delete(pageId);
+            }
+          });
+          btnMap.forEach((btn) => rail.appendChild(btn));
+        }
+      } catch {
+        // 忽略缓存异常
+      }
+    }
+
+    let suppressNextClick = false;
+
     els.sideRailBtns.forEach((btn) => {
-      btn.addEventListener("click", () => switchPage(btn.dataset.page));
+      btn.addEventListener("click", (e) => {
+        if (suppressNextClick) {
+          e.preventDefault();
+          e.stopPropagation();
+          suppressNextClick = false;
+          return;
+        }
+        switchPage(btn.dataset.page);
+      });
     });
+
+    // 长按左键拖动上下（窄屏左右）换位
+    if (rail) {
+      const LONG_PRESS_MS = 220;
+      let pressTimer = null;
+      let dragging = false;
+      let activeBtn = null;
+      let placeholder = null;
+      let startX = 0;
+      let startY = 0;
+      let offsetX = 0;
+      let offsetY = 0;
+      let isHorizontal = false;
+      let activePointerId = null;
+
+      function saveRailOrder() {
+        try {
+          const order = Array.from(rail.querySelectorAll(".side-rail__btn")).map(
+            (b) => b.dataset.page
+          );
+          localStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(order));
+        } catch {
+          // 忽略
+        }
+      }
+
+      function startDrag(btn, clientX, clientY) {
+        const rect = btn.getBoundingClientRect();
+        dragging = true;
+        suppressNextClick = true;
+        isHorizontal = window.getComputedStyle(rail).flexDirection === "row";
+
+        offsetX = clientX - rect.left;
+        offsetY = clientY - rect.top;
+
+        placeholder = document.createElement("div");
+        placeholder.className = "side-rail__placeholder";
+        placeholder.style.width = `${rect.width}px`;
+        placeholder.style.height = `${rect.height}px`;
+        rail.insertBefore(placeholder, btn);
+
+        btn.classList.add("is-dragging");
+        btn.style.width = `${rect.width}px`;
+        btn.style.height = `${rect.height}px`;
+        btn.style.left = `${rect.left}px`;
+        btn.style.top = `${rect.top}px`;
+        document.body.classList.add("is-dragging-rail");
+      }
+
+      function updateDragPosition(clientX, clientY) {
+        if (!dragging || !activeBtn || !placeholder) return;
+        if (isHorizontal) {
+          activeBtn.style.left = `${clientX - offsetX}px`;
+          activeBtn.style.top = `${clientY - offsetY}px`;
+        } else {
+          // 竖排侧栏贴左轻幅横向弹性，主轴跟随上下移动
+          const clampedLeft = Math.max(0, Math.min(24, clientX - offsetX));
+          activeBtn.style.left = `${clampedLeft}px`;
+          activeBtn.style.top = `${clientY - offsetY}px`;
+        }
+
+        const siblings = Array.from(rail.querySelectorAll(".side-rail__btn")).filter(
+          (b) => b !== activeBtn
+        );
+        let inserted = false;
+        for (const sib of siblings) {
+          const rect = sib.getBoundingClientRect();
+          const mid = isHorizontal
+            ? rect.left + rect.width / 2
+            : rect.top + rect.height / 2;
+          const pointerPos = isHorizontal ? clientX : clientY;
+          if (pointerPos < mid) {
+            rail.insertBefore(placeholder, sib);
+            inserted = true;
+            break;
+          }
+        }
+        if (!inserted) {
+          rail.appendChild(placeholder);
+        }
+      }
+
+      function finishDrag() {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+        if (dragging && activeBtn && placeholder) {
+          rail.insertBefore(activeBtn, placeholder);
+          placeholder.remove();
+          activeBtn.classList.remove("is-dragging");
+          activeBtn.style.width = "";
+          activeBtn.style.height = "";
+          activeBtn.style.left = "";
+          activeBtn.style.top = "";
+          document.body.classList.remove("is-dragging-rail");
+          saveRailOrder();
+          setTimeout(() => {
+            suppressNextClick = false;
+          }, 60);
+        }
+        dragging = false;
+        activeBtn = null;
+        placeholder = null;
+        activePointerId = null;
+      }
+
+      rail.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        const btn = e.target && e.target.closest ? e.target.closest(".side-rail__btn") : null;
+        if (!btn) return;
+        activeBtn = btn;
+        activePointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        clearTimeout(pressTimer);
+        pressTimer = setTimeout(() => {
+          if (activeBtn) {
+            startDrag(activeBtn, startX, startY);
+          }
+        }, LONG_PRESS_MS);
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!activeBtn || e.pointerId !== activePointerId) return;
+        if (!dragging) {
+          const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+          if (dist > 8) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+            activeBtn = null;
+            activePointerId = null;
+          }
+          return;
+        }
+        e.preventDefault();
+        updateDragPosition(e.clientX, e.clientY);
+      });
+
+      window.addEventListener("pointerup", (e) => {
+        if (e.pointerId !== activePointerId) return;
+        finishDrag();
+      });
+
+      window.addEventListener("pointercancel", (e) => {
+        if (e.pointerId !== activePointerId) return;
+        finishDrag();
+      });
+    }
 
     els.goPageBtns.forEach((btn) => {
       btn.addEventListener("click", () => switchPage(btn.dataset.goPage));
