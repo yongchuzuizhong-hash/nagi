@@ -1744,12 +1744,16 @@ body.is-dragging-rail * {
     padding: 16px;
   }
 
-  .live-pill__text {
-    display: none;
+  .live-pill {
+    padding: 0 11px;
+    font-size: 13px;
   }
 
-  .live-pill {
-    padding: 0 12px;
+  .live-pill__text {
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .btn-upload {
