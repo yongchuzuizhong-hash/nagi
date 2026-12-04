@@ -11,6 +11,7 @@
     naiwahubSearchUrl: IS_HTTP_MODE ? "/api/naiwahub/search" : "",
     chatUrl: IS_HTTP_MODE ? "/api/chat" : "",
     modelsUrl: IS_HTTP_MODE ? "/api/models" : "",
+    liveStatusUrl: IS_HTTP_MODE ? "/api/live-status" : "",
     pageSize: 20,
   };
 
@@ -2531,9 +2532,64 @@
     });
   }
 
+  /* ==================== 顶栏霞间凪直播状态三态联动 ==================== */
+  function initLiveStatusPill() {
+    const pill = document.getElementById("live-pill");
+    const dot = document.getElementById("live-pill-dot");
+    const icon = document.getElementById("live-pill-icon");
+    const textEl = document.getElementById("live-pill-text");
+    if (!pill || !textEl || !API_CONFIG.liveStatusUrl) return;
+
+    const DEFAULT_LIVE_URL = "https://live.bilibili.com/1901585491";
+
+    function applyLiveState(data) {
+      const stateType = data?.state || "offline";
+      if (stateType === "live") {
+        // 开播：按钮变红，文字变为「配信中」，左侧显示红点
+        pill.classList.add("is-live");
+        if (dot) dot.hidden = false;
+        if (icon) icon.hidden = true;
+        textEl.textContent = "配信中";
+        pill.href = data.liveUrl || DEFAULT_LIVE_URL;
+        pill.title = data.title ? `霞间凪正在配信：${data.title}` : "霞间凪正在配信中，点击前往直播间";
+      } else if (stateType === "other" && data?.hostName) {
+        // 在其他人直播间：颜色与未开播一致，显示该直播间的主播名字并直达该直播间
+        pill.classList.remove("is-live");
+        if (dot) dot.hidden = true;
+        if (icon) icon.hidden = false;
+        textEl.textContent = data.hostName;
+        pill.href = data.liveUrl || DEFAULT_LIVE_URL;
+        pill.title = `检测到霞间凪_Nagi 正在「${data.hostName}」的直播间${data.reason ? `（${data.reason}）` : ""}`;
+      } else {
+        // 未开播：保持原有样式与「直播间」文字
+        pill.classList.remove("is-live");
+        if (dot) dot.hidden = true;
+        if (icon) icon.hidden = false;
+        textEl.textContent = "直播间";
+        pill.href = DEFAULT_LIVE_URL;
+        pill.title = "前往霞间凪 Bilibili 直播间";
+      }
+    }
+
+    async function pollLiveStatus() {
+      try {
+        const resp = await fetch(API_CONFIG.liveStatusUrl, { cache: "no-store" });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        applyLiveState(data);
+      } catch {
+        // 网络异常时保持当前显示不打扰用户
+      }
+    }
+
+    pollLiveStatus();
+    window.setInterval(pollLiveStatus, 60000);
+  }
+
   function init() {
     initEntryNoticeModal();
     initCustomCursor();
+    initLiveStatusPill();
     renderFilterTags();
     renderComposerTags();
     renderRandomCard();

@@ -16,6 +16,16 @@ const VALID_TAGS = new Set([
 ]);
 
 const NAIWAHUB_ORIGIN = "https://naiwahub.com";
+const NAGI_UID = "3706998208072555";
+const NAGI_ROOM_ID = "1901585491";
+const BILI_HEADERS = {
+  "User-Agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  Accept: "application/json, text/plain, */*",
+  "Accept-Language": "zh-CN,zh;q=0.9",
+  Referer: "https://live.bilibili.com/",
+  Origin: "https://live.bilibili.com",
+};
 
 function jsonResponse(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -301,6 +311,174 @@ async function handleFetchModels(request) {
   }
 }
 
+/* ==================== 霞间凪直播状态 & 串门行踪检测 API ==================== */
+async function biliFetchJson(url, options = {}) {
+  const resp = await fetch(url, {
+    ...options,
+    headers: { ...BILI_HEADERS, ...(options.headers || {}) },
+  });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  return resp.json();
+}
+
+async function resolveBiliHostName(hostUid, fallbackRoomId) {
+  if (!hostUid) return `房间 ${fallbackRoomId}`;
+  try {
+    const json = await biliFetchJson(
+      "https://api.live.bilibili.com/room/v1/Room/get_status_info_by_uids",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uids: [Number(hostUid)] }),
+      }
+    );
+    const uname = json?.data?.[String(hostUid)]?.uname;
+    if (typeof uname === "string" && uname.trim()) return uname.trim();
+  } catch {
+    // 忽略
+  }
+  return `房间 ${fallbackRoomId}`;
+}
+
+async function handleLiveStatus(env) {
+  const defaultRes = {
+    state: "offline",
+    roomId: NAGI_ROOM_ID,
+    liveUrl: `https://live.bilibili.com/${NAGI_ROOM_ID}`,
+    title: "",
+    hostName: "",
+  };
+
+  // 1. 检测霞间凪本人是否开播（多路容灾）
+  let isLive = false;
+  let liveTitle = "";
+
+  try {
+    const json = await biliFetchJson(
+      "https://api.live.bilibili.com/room/v1/Room/get_status_info_by_uids",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uids: [Number(NAGI_UID)] }),
+      }
+    );
+    const info = json?.data?.[NAGI_UID];
+    if (json?.code === 0 && info) {
+      isLive = Number(info.live_status) === 1;
+      liveTitle = info.title || "";
+    }
+  } catch {
+    try {
+      const json = await biliFetchJson(
+        `https://api.live.bilibili.com/room/v1/Room/get_info?room_id=${NAGI_ROOM_ID}`
+      );
+      if (json?.code === 0 && json.data) {
+        isLive = Number(json.data.live_status) === 1;
+        liveTitle = json.data.title || "";
+      }
+    } catch {
+      try {
+        const json = await biliFetchJson(
+          `https://api.live.bilibili.com/room/v1/Room/room_init?id=${NAGI_ROOM_ID}`
+        );
+        if (json?.code === 0 && json.data) {
+          isLive = Number(json.data.live_status) === 1;
+        }
+      } catch {
+        // 偶遇节点风控时静默回退为未开播态
+      }
+    }
+  }
+
+  if (isLive) {
+    return jsonResponse(
+      {
+        state: "live",
+        roomId: NAGI_ROOM_ID,
+        liveUrl: `https://live.bilibili.com/${NAGI_ROOM_ID}`,
+        title: liveTitle,
+        hostName: "霞间凪_Nagi",
+      },
+      200,
+      { "Cache-Control": "public, max-age=25" }
+    );
+  }
+
+  // 2. 未开播时，扫描环境变量 WATCH_ROOMS 中配置的其他主播直播间
+  const watchRooms = String(env.WATCH_ROOMS || "")
+    .split(/[,，\s]+/)
+    .map((s) => s.trim())
+    .filter((s) => /^\d+$/.test(s) && s !== NAGI_ROOM_ID)
+    .slice(0, 12);
+
+  for (const rid of watchRooms) {
+    try {
+      const infoJson = await biliFetchJson(
+        `https://api.live.bilibili.com/room/v1/Room/get_info?room_id=${rid}`
+      );
+      if (infoJson?.code !== 0 || !infoJson.data) continue;
+      const roomTitle = infoJson.data.title || "";
+      const hostUid = String(infoJson.data.uid || "");
+      const isRoomLive = Number(infoJson.data.live_status) === 1;
+
+      let matchedReason = "";
+      if (isRoomLive && /霞间凪|霞間凪|\bnagi\b/i.test(roomTitle)) {
+        matchedReason = `联动标题：${roomTitle}`;
+      }
+
+      if (!matchedReason) {
+        const dmJson = await biliFetchJson(
+          `https://api.live.bilibili.com/xlive/web-room/v1/dM/gethistory?roomid=${rid}`,
+          { headers: { Referer: `https://live.bilibili.com/${rid}` } }
+        );
+        const list = [...(dmJson?.data?.room || []), ...(dmJson?.data?.admin || [])];
+        const foundDm = list.find(
+          (m) =>
+            String(m?.uid || "") === NAGI_UID ||
+            (typeof m?.nickname === "string" && m.nickname.includes("霞间凪"))
+        );
+        if (foundDm) {
+          matchedReason = `发弹幕：${foundDm.text || ""}`;
+        }
+      }
+
+      if (!matchedReason && isRoomLive && hostUid) {
+        const rankJson = await biliFetchJson(
+          `https://api.live.bilibili.com/xlive/general-interface/v1/rank/getOnlineGoldRank?ruid=${hostUid}&roomId=${rid}&page=1&pageSize=50`
+        );
+        const foundRank = (rankJson?.data?.OnlineRankItem || []).find(
+          (u) =>
+            String(u?.uid || "") === NAGI_UID ||
+            (typeof u?.name === "string" && u.name.includes("霞间凪"))
+        );
+        if (foundRank) {
+          matchedReason = "出现在高能在线榜";
+        }
+      }
+
+      if (matchedReason) {
+        const hostName = await resolveBiliHostName(hostUid, rid);
+        return jsonResponse(
+          {
+            state: "other",
+            roomId: rid,
+            liveUrl: `https://live.bilibili.com/${rid}`,
+            title: roomTitle,
+            hostName,
+            reason: matchedReason,
+          },
+          200,
+          { "Cache-Control": "public, max-age=25" }
+        );
+      }
+    } catch {
+      // 忽略单个房间异常，继续扫描下一个
+    }
+  }
+
+  return jsonResponse(defaultRes, 200, { "Cache-Control": "public, max-age=25" });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -309,6 +487,10 @@ export default {
       if (request.method === "GET") return handleGetMemes(env);
       if (request.method === "POST") return handlePostMeme(request, env);
       return jsonResponse({ error: "Method Not Allowed" }, 405);
+    }
+
+    if (url.pathname === "/api/live-status" && request.method === "GET") {
+      return handleLiveStatus(env);
     }
 
     if (url.pathname === "/api/naiwahub/search" && request.method === "GET") {
