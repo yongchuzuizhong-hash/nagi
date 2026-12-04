@@ -2648,3 +2648,63 @@ body.is-dragging-rail * {
   border-color: #fca5a5;
   color: #b91c1c;
 }
+
+/* ==================== 自定义 Emotelab 霞间凪动图鼠标光标 ==================== */
+@media (hover: hover) and (pointer: fine) {
+  html.has-nagi-cursor,
+  html.has-nagi-cursor * {
+    cursor: none !important;
+  }
+}
+
+.nagi-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 58px;
+  height: 58px;
+  margin-left: -10px;
+  margin-top: -12px;
+  z-index: 99999;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform;
+  transition: opacity 120ms ease;
+}
+
+.nagi-cursor.is-visible {
+  opacity: 1;
+}
+
+.nagi-cursor__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  transition: transform 90ms ease, opacity 80ms ease;
+  filter: drop-shadow(0 3px 6px rgba(64, 46, 112, 0.22));
+}
+
+.nagi-cursor__img--pointer {
+  opacity: 0;
+}
+
+.nagi-cursor.is-pointer .nagi-cursor__img--default {
+  opacity: 0;
+}
+
+.nagi-cursor.is-pointer .nagi-cursor__img--pointer {
+  opacity: 1;
+}
+
+.nagi-cursor.is-pressed .nagi-cursor__img {
+  transform: scale(0.88);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .nagi-cursor {
+    display: none !important;
+  }
+}

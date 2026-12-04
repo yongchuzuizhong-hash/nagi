@@ -12,7 +12,7 @@
     rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&text=%E9%9C%9E%E9%97%B4%E5%87%AA%E7%83%82%E6%A2%97%E5%BA%93&display=swap"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261204d" />
+  <link rel="stylesheet" href="./styles.css?v=20261204e" />
 </head>
 <body>
   <div class="page-shell">
@@ -514,9 +514,15 @@
     </div>
   </div>
 
+  <!-- 自定义 Emotelab 霞间凪动图鼠标光标层（仅桌面端显示） -->
+  <div class="nagi-cursor" id="nagi-custom-cursor" aria-hidden="true">
+    <img class="nagi-cursor__img nagi-cursor__img--default" src="./cursor-default.webp" alt="" />
+    <img class="nagi-cursor__img nagi-cursor__img--pointer" src="./cursor-pointer.webp" alt="" />
+  </div>
+
   <!-- 轻提示 Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./app.js?v=20261204b"></script>
+  <script src="./app.js?v=20261204e"></script>
 </body>
 </html>

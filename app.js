@@ -2487,8 +2487,57 @@
     });
   }
 
+  /* ==================== 自定义 Emotelab 霞间凪动图鼠标光标 ==================== */
+  function initCustomCursor() {
+    const cursorEl = document.getElementById("nagi-custom-cursor");
+    if (!cursorEl) return;
+    if (!window.matchMedia || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      return;
+    }
+
+    document.documentElement.classList.add("has-nagi-cursor");
+
+    const POINTER_SELECTOR =
+      "a, button, label, select, summary, [role='button'], .meme-item, .random-card, .laplace-cell__avatar-wrap, .nl-hub-item, .tag-chip";
+
+    let rafId = 0;
+    let curX = -200;
+    let curY = -200;
+
+    function renderCursorPos() {
+      rafId = 0;
+      cursorEl.style.transform = `translate3d(${curX}px, ${curY}px, 0)`;
+    }
+
+    document.addEventListener("pointermove", (e) => {
+      if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+      curX = e.clientX;
+      curY = e.clientY;
+      cursorEl.classList.add("is-visible");
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(renderCursorPos);
+      }
+      const target = e.target;
+      const isPointer = Boolean(target && target.closest && target.closest(POINTER_SELECTOR));
+      cursorEl.classList.toggle("is-pointer", isPointer);
+    });
+
+    document.addEventListener("pointerdown", (e) => {
+      if (e.button === 0) cursorEl.classList.add("is-pressed");
+    });
+
+    window.addEventListener("pointerup", () => {
+      cursorEl.classList.remove("is-pressed");
+    });
+
+    document.addEventListener("mouseleave", () => {
+      cursorEl.classList.remove("is-visible");
+    });
+  }
+
   function init() {
     initEntryNoticeModal();
+    initCustomCursor();
     renderFilterTags();
     renderComposerTags();
     renderRandomCard();
