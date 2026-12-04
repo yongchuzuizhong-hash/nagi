@@ -340,6 +340,60 @@ async function resolveBiliHostName(hostUid, fallbackRoomId) {
   return `房间 ${fallbackRoomId}`;
 }
 
+const LIVE_STATE_TTL_MS = 180 * 1000; // 推送状态 3 分钟内有效，超时自动回落防假开播
+
+async function ensureLiveStateTable(env) {
+  if (!env.DB) return false;
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS live_state (id INTEGER PRIMARY KEY CHECK (id = 1), payload TEXT NOT NULL, updated_at INTEGER NOT NULL)"
+  ).run();
+  return true;
+}
+
+async function handlePushLiveStatus(request, env) {
+  if (!env.DB) return jsonResponse({ error: "尚未绑定名为 DB 的 D1 数据库" }, 500);
+  const expectedSecret = (env.LIVE_PUSH_SECRET || "").trim();
+  if (!expectedSecret) {
+    return jsonResponse({ error: "尚未在 Worker 环境变量中配置 LIVE_PUSH_SECRET" }, 500);
+  }
+  const authHeader = request.headers.get("Authorization") || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  if (!token || token !== expectedSecret) {
+    return jsonResponse({ error: "密钥校验失败" }, 401);
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse({ error: "请求数据格式错误" }, 400);
+  }
+
+  const validStates = new Set(["offline", "live", "other"]);
+  const state = validStates.has(body.state) ? body.state : "offline";
+  const payload = {
+    state,
+    roomId: String(body.roomId || NAGI_ROOM_ID).slice(0, 32),
+    liveUrl:
+      typeof body.liveUrl === "string" && body.liveUrl.startsWith("https://live.bilibili.com/")
+        ? body.liveUrl.slice(0, 120)
+        : `https://live.bilibili.com/${NAGI_ROOM_ID}`,
+    title: typeof body.title === "string" ? body.title.slice(0, 120) : "",
+    hostName: typeof body.hostName === "string" ? body.hostName.slice(0, 60) : "",
+    reason: typeof body.reason === "string" ? body.reason.slice(0, 120) : "",
+  };
+
+  await ensureLiveStateTable(env);
+  const now = Date.now();
+  await env.DB.prepare(
+    "INSERT INTO live_state (id, payload, updated_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at"
+  )
+    .bind(JSON.stringify(payload), now)
+    .run();
+
+  return jsonResponse({ ok: true, updatedAt: now, payload });
+}
+
 async function handleLiveStatus(env) {
   const defaultRes = {
     state: "offline",
@@ -348,6 +402,26 @@ async function handleLiveStatus(env) {
     title: "",
     hostName: "",
   };
+
+  // 0. 优先读取 D1 中本地/国内节点推送的最新状态（零 412 风控、毫秒级响应）
+  if (env.DB) {
+    try {
+      await ensureLiveStateTable(env);
+      const row = await env.DB.prepare(
+        "SELECT payload, updated_at FROM live_state WHERE id = 1"
+      ).first();
+      if (row && row.payload && Date.now() - Number(row.updated_at || 0) <= LIVE_STATE_TTL_MS) {
+        const parsed = JSON.parse(row.payload);
+        return jsonResponse(
+          { ...defaultRes, ...parsed, source: "push", updatedAt: Number(row.updated_at) },
+          200,
+          { "Cache-Control": "public, max-age=15" }
+        );
+      }
+    } catch {
+      // 读取异常时静默继续回退直连
+    }
+  }
 
   // 1. 检测霞间凪本人是否开播（多路容灾）
   let isLive = false;
@@ -491,6 +565,10 @@ export default {
 
     if (url.pathname === "/api/live-status" && request.method === "GET") {
       return handleLiveStatus(env);
+    }
+
+    if (url.pathname === "/api/live-status/push" && request.method === "POST") {
+      return handlePushLiveStatus(request, env);
     }
 
     if (url.pathname === "/api/naiwahub/search" && request.method === "GET") {
