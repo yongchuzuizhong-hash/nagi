@@ -2568,12 +2568,21 @@ body.is-dragging-rail * {
 }
 
 .entry-modal-text {
-  margin: 0 0 18px;
+  margin: 0 0 14px;
   font-size: 20px;
   font-weight: 700;
   line-height: 1.6;
   color: var(--text-main);
   white-space: nowrap;
+}
+
+.entry-modal-gif {
+  width: 156px;
+  height: 156px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 14px;
+  border-radius: 12px;
 }
 
 @media (max-width: 640px) {
