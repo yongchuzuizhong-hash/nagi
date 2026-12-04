@@ -335,13 +335,6 @@
       els.memeList.innerHTML = `
         <article class="empty-card">
           <h3 class="empty-card__title">烂梗库暂未收录内容</h3>
-          <p class="empty-card__desc">
-            ${
-              IS_HTTP_MODE
-                ? "数据库已接通！点击下方按钮即可上传第一条烂梗。"
-                : "当前为本地文件直接预览模式；启动本地服务或访问线上网址即可永久写入数据库。"
-            }
-          </p>
           <button type="button" class="btn-upload" id="btn-empty-open-composer">上传第一条烂梗</button>
         </article>
       `;
