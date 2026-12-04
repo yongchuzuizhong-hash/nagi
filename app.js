@@ -277,7 +277,6 @@
       els.randomDisplay.innerHTML = defaultRandomPlaceholderHtml;
       els.randomTags.hidden = true;
       els.randomTags.innerHTML = "";
-      els.randomId.textContent = "";
       els.randomTime.textContent = "";
       return;
     }
@@ -290,7 +289,6 @@
 
     els.btnRandomCopy.disabled = false;
     els.randomDisplay.innerHTML = `<p class="random-card__text">${escapeHtml(current.content)}</p>`;
-    els.randomId.textContent = `#${current.id}`;
     els.randomTime.textContent = current.timeText;
 
     if (current.tags.length > 0) {
@@ -370,7 +368,6 @@
 
       card.innerHTML = `
         <div class="meme-item__row">
-          <span class="meme-item__id">#${escapeHtml(String(item.id))}</span>
           <p class="meme-item__text">${escapeHtml(item.content)}</p>
           <button type="button" class="btn-copy-badge btn-copy-item">复制</button>
         </div>
