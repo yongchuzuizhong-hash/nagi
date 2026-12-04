@@ -2448,7 +2448,47 @@
     resetConversation("stream");
   }
 
+  /* ==================== 入站叠甲提示弹窗（勾选「今天不再提示」当天有效，0 点重置） ==================== */
+  function initEntryNoticeModal() {
+    const modal = document.getElementById("entry-notice-modal");
+    const noRemind = document.getElementById("entry-notice-no-remind");
+    const agreeBtn = document.getElementById("btn-entry-agree");
+    if (!modal || !agreeBtn) return;
+
+    const STORAGE_KEY = "nagi_entry_no_remind_day";
+    function getTodayStr() {
+      const now = new Date();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${now.getFullYear()}-${m}-${d}`;
+    }
+
+    let skip = false;
+    try {
+      skip = localStorage.getItem(STORAGE_KEY) === getTodayStr();
+    } catch {
+      skip = false;
+    }
+
+    if (skip) {
+      modal.hidden = true;
+      return;
+    }
+
+    agreeBtn.addEventListener("click", () => {
+      if (noRemind && noRemind.checked) {
+        try {
+          localStorage.setItem(STORAGE_KEY, getTodayStr());
+        } catch {
+          // 忽略
+        }
+      }
+      modal.hidden = true;
+    });
+  }
+
   function init() {
+    initEntryNoticeModal();
     renderFilterTags();
     renderComposerTags();
     renderRandomCard();

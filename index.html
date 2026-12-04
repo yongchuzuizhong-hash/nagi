@@ -12,7 +12,7 @@
     rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&text=%E9%9C%9E%E9%97%B4%E5%87%AA%E7%83%82%E6%A2%97%E5%BA%93&display=swap"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261203" />
+  <link rel="stylesheet" href="./styles.css?v=20261204c" />
 </head>
 <body>
   <div class="page-shell">
@@ -499,9 +499,23 @@
     </div>
   </div>
 
+  <!-- ==================== 入站叠甲提示弹窗 ==================== -->
+  <div class="entry-modal-overlay" id="entry-notice-modal" role="dialog" aria-modal="true" aria-labelledby="entry-notice-text">
+    <div class="entry-modal-box">
+      <p class="entry-modal-text" id="entry-notice-text">本网站仅用于凪薯饱间交流，千万不要去主播直播间刷烂梗啊。</p>
+      <label class="entry-modal-remember" id="entry-notice-remember-wrap">
+        <input type="checkbox" id="entry-notice-no-remind" />
+        <span>今天不再提示</span>
+      </label>
+      <div class="entry-modal-buttons" id="entry-notice-buttons">
+        <button type="button" class="entry-btn-agree" id="btn-entry-agree">那我知道要不要刷了</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 轻提示 Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./app.js?v=20261203c"></script>
+  <script src="./app.js?v=20261204b"></script>
 </body>
 </html>

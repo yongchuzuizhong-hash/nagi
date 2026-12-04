@@ -2540,3 +2540,102 @@ body.is-dragging-rail * {
     height: 540px;
   }
 }
+
+/* ==================== 入站叠甲提示弹窗 ==================== */
+.entry-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(34, 24, 58, 0.52);
+  backdrop-filter: blur(8px);
+  animation: nagiBackdropFade 220ms ease both;
+}
+
+.entry-modal-box {
+  width: fit-content;
+  max-width: min(92vw, 680px);
+  padding: 28px 34px 24px;
+  border-radius: 20px;
+  border: 1px solid rgba(206, 193, 240, 0.85);
+  background: rgba(255, 254, 255, 0.96);
+  box-shadow: 0 18px 48px rgba(48, 34, 88, 0.32);
+  text-align: center;
+  animation: nagiModalPop 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.entry-modal-text {
+  margin: 0 0 18px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .entry-modal-text {
+    white-space: normal;
+  }
+}
+
+.entry-modal-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  color: var(--text-sub);
+  cursor: pointer;
+  user-select: none;
+}
+
+.entry-modal-remember input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.entry-modal-buttons {
+  display: flex;
+  gap: 12px;
+}
+
+.entry-btn-agree,
+.entry-btn-leave {
+  flex: 1;
+  height: 44px;
+  border-radius: 12px;
+  border: none;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 150ms ease, filter 150ms ease, box-shadow 180ms ease;
+}
+
+.entry-btn-agree {
+  background: linear-gradient(135deg, #7e6bc4 0%, #9681e6 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(126, 107, 196, 0.3);
+}
+
+.entry-btn-agree:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+.entry-btn-leave {
+  background: #f3eff8;
+  color: #7b6e94;
+  border: 1px solid var(--border-card);
+}
+
+.entry-btn-leave:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #b91c1c;
+}
