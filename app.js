@@ -2595,15 +2595,18 @@
     if (!stage || !memesPage) return;
 
     const STORAGE_KEY = "nagi_danmaku_enabled_v1";
-    const TRACK_COUNT = 7;
+    const TRACK_COUNT = 10;
     const COLORS = [
-      "#4c3b88",
-      "#5b46a8",
-      "#362b54",
-      "#008ec4",
-      "#9b59b6",
-      "#d45a90",
-      "#4a6fd4",
+      "#6b52c7", // 薰衣草紫
+      "#0099d6", // B站蓝
+      "#e05297", // 樱花粉
+      "#f07c41", // 珊瑚橘
+      "#1ea896", // 薄荷青
+      "#d97706", // 蜜桃金
+      "#4f6bed", // 宝石蓝
+      "#a855f7", // 梦幻紫
+      "#e11d48", // 玫瑰红
+      "#0d9488", // 翡翠青
     ];
     const trackFreeAt = new Array(TRACK_COUNT).fill(0);
     let enabled = true;
@@ -2616,14 +2619,23 @@
       // 忽略
     }
 
+    function isMemesPageActive() {
+      return memesPage.classList.contains("is-active");
+    }
+
     function syncToggleUI() {
       if (toggleBtn) toggleBtn.classList.toggle("is-on", enabled);
       if (toggleText) toggleText.textContent = enabled ? "弹幕：开" : "弹幕：关";
-      stage.hidden = !enabled;
-      if (!enabled) {
+      const visible = enabled && isMemesPageActive();
+      stage.hidden = !visible;
+      if (!visible) {
         stage.innerHTML = "";
       }
     }
+
+    // 监听页面切换，切离烂梗库时立刻隐藏背景弹幕，切回时恢复
+    const pageObserver = new MutationObserver(syncToggleUI);
+    pageObserver.observe(memesPage, { attributes: true, attributeFilter: ["class"] });
 
     function pickTrack() {
       const now = Date.now();
@@ -2634,7 +2646,6 @@
       if (freeTracks.length > 0) {
         return freeTracks[Math.floor(Math.random() * freeTracks.length)];
       }
-      // 全部轨道忙碌时挑最早空闲的一条
       let best = 0;
       for (let i = 1; i < TRACK_COUNT; i += 1) {
         if (trackFreeAt[i] < trackFreeAt[best]) best = i;
@@ -2642,35 +2653,58 @@
       return best;
     }
 
+    function pickDanmakuStyle(highlight) {
+      if (highlight) {
+        return { fontSize: 26, opacity: 0.95, speedFactor: 0.92 };
+      }
+      const r = Math.random();
+      if (r < 0.42) {
+        // 小号远处弹幕
+        return { fontSize: 13 + Math.floor(Math.random() * 4), opacity: 0.52, speedFactor: 1.18 };
+      }
+      if (r < 0.82) {
+        // 中号常规弹幕
+        return { fontSize: 20 + Math.floor(Math.random() * 5), opacity: 0.68, speedFactor: 1.0 };
+      }
+      // 大号醒目近景弹幕
+      return { fontSize: 30 + Math.floor(Math.random() * 8), opacity: 0.78, speedFactor: 0.82 };
+    }
+
     function shoot(rawText, { highlight = false } = {}) {
-      if (!enabled || document.hidden || !memesPage.classList.contains("is-active")) return;
+      if (!enabled || document.hidden || !isMemesPageActive()) return;
       const clean = String(rawText || "").replace(/\s+/g, " ").trim();
       if (!clean) return;
       const text = clean.length > 42 ? `${clean.slice(0, 42)}…` : clean;
 
       const stageW = stage.clientWidth || window.innerWidth;
-      const stageH = stage.clientHeight || Math.floor(window.innerHeight * 0.5);
+      const stageH = stage.clientHeight || Math.floor(window.innerHeight * 0.85);
       const track = pickTrack();
-      const rowH = Math.max(34, Math.floor(stageH / TRACK_COUNT));
-      const top = Math.max(6, track * rowH + Math.floor(Math.random() * 6));
+      const rowH = Math.max(42, Math.floor(stageH / TRACK_COUNT));
+      const top = Math.max(8, track * rowH + Math.floor(Math.random() * 10));
+      const { fontSize, opacity, speedFactor } = pickDanmakuStyle(highlight);
 
       const el = document.createElement("span");
-      el.className = `danmaku-item${highlight ? " danmaku-item--mine" : ""}`;
+      const useGradient = !highlight && (fontSize >= 30 ? Math.random() < 0.6 : Math.random() < 0.28);
+      el.className = `danmaku-item${highlight ? " danmaku-item--mine" : ""}${
+        useGradient ? " danmaku-item--gradient" : ""
+      }`;
       el.textContent = text;
-      const fontSize = highlight ? 19 : 16 + Math.floor(Math.random() * 5);
       el.style.fontSize = `${fontSize}px`;
+      el.style.opacity = String(opacity);
       el.style.top = `${top}px`;
       el.style.color = highlight ? "#543ca6" : COLORS[Math.floor(Math.random() * COLORS.length)];
+      if (useGradient) {
+        el.style.animationDelay = `${-(Math.random() * 4).toFixed(2)}s`;
+      }
       el.style.transform = `translate3d(${stageW + 24}px, 0, 0)`;
 
       stage.appendChild(el);
       const itemW = el.offsetWidth || text.length * fontSize;
       const totalDist = stageW + itemW + 60;
-      const durationMs = Math.round(9500 + Math.random() * 4500 + Math.min(2500, itemW * 4));
+      const durationMs = Math.round((9500 + Math.random() * 4000 + Math.min(2600, itemW * 3.5)) * speedFactor);
 
-      // 按弹幕宽度动态设置该轨道冷却，避免前后弹幕追尾重叠
       const speedPxPerMs = totalDist / durationMs;
-      const safeDelayMs = Math.max(1800, Math.round((itemW + 120) / speedPxPerMs));
+      const safeDelayMs = Math.max(1800, Math.round((itemW + 130) / speedPxPerMs));
       trackFreeAt[track] = Date.now() + safeDelayMs;
 
       const anim = el.animate(

@@ -12,7 +12,7 @@
     rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&text=%E9%9C%9E%E9%97%B4%E5%87%AA%E7%83%82%E6%A2%97%E5%BA%93&display=swap"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261204j" />
+  <link rel="stylesheet" href="./styles.css?v=20261204l" />
 </head>
 <body>
   <div class="page-shell">
@@ -86,12 +86,13 @@
     <!-- 右侧整列动图装饰带 -->
     <div class="right-deco-strip" aria-hidden="true"></div>
 
+    <!-- Bilibili 风格随机烂梗背景弹幕层（位于背景插画之上、卡片内容之下，仅烂梗库页面显示） -->
+    <div class="danmaku-stage" id="danmaku-stage" aria-hidden="true"></div>
+
     <!-- 主内容区（max-w-6xl = 1152px） -->
     <main class="main-container" aria-label="霞间凪烂梗库">
       <!-- ==================== 页面 1：烂梗库 ==================== -->
       <div class="page-view is-active" id="page-memes">
-      <!-- Bilibili 风格随机烂梗弹幕层（仅烂梗库页面显示，完全鼠标穿透） -->
-      <div class="danmaku-stage" id="danmaku-stage" aria-hidden="true"></div>
       <!-- 1. 随机一条烂梗卡片（rounded-2xl，整卡可点击复制） -->
       <article class="random-card" id="random-card" role="button" tabindex="0" aria-label="随机一条烂梗，点击可复制">
         <div class="random-card__top">
@@ -530,6 +531,6 @@
   <!-- 轻提示 Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./app.js?v=20261204j"></script>
+  <script src="./app.js?v=20261204l"></script>
 </body>
 </html>
