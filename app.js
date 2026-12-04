@@ -2491,11 +2491,6 @@
   function initCustomCursor() {
     const cursorEl = document.getElementById("nagi-custom-cursor");
     if (!cursorEl) return;
-    if (!window.matchMedia || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      return;
-    }
-
-    document.documentElement.classList.add("has-nagi-cursor");
 
     const POINTER_SELECTOR =
       "a, button, label, select, summary, [role='button'], .meme-item, .random-card, .laplace-cell__avatar-wrap, .nl-hub-item, .tag-chip";
@@ -2503,16 +2498,24 @@
     let rafId = 0;
     let curX = -200;
     let curY = -200;
+    let lastTouchTime = 0;
 
     function renderCursorPos() {
       rafId = 0;
       cursorEl.style.transform = `translate3d(${curX}px, ${curY}px, 0)`;
     }
 
-    document.addEventListener("pointermove", (e) => {
-      if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+    document.addEventListener("touchstart", () => {
+      lastTouchTime = Date.now();
+      cursorEl.classList.remove("is-visible");
+      document.documentElement.classList.remove("has-nagi-cursor");
+    }, { passive: true });
+
+    document.addEventListener("mousemove", (e) => {
+      if (Date.now() - lastTouchTime < 800) return;
       curX = e.clientX;
       curY = e.clientY;
+      document.documentElement.classList.add("has-nagi-cursor");
       cursorEl.classList.add("is-visible");
       if (!rafId) {
         rafId = window.requestAnimationFrame(renderCursorPos);
@@ -2522,11 +2525,11 @@
       cursorEl.classList.toggle("is-pointer", isPointer);
     });
 
-    document.addEventListener("pointerdown", (e) => {
+    document.addEventListener("mousedown", (e) => {
       if (e.button === 0) cursorEl.classList.add("is-pressed");
     });
 
-    window.addEventListener("pointerup", () => {
+    window.addEventListener("mouseup", () => {
       cursorEl.classList.remove("is-pressed");
     });
 

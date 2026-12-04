@@ -2650,11 +2650,9 @@ body.is-dragging-rail * {
 }
 
 /* ==================== 自定义 Emotelab 霞间凪动图鼠标光标 ==================== */
-@media (hover: hover) and (pointer: fine) {
-  html.has-nagi-cursor,
-  html.has-nagi-cursor * {
-    cursor: none !important;
-  }
+html.has-nagi-cursor,
+html.has-nagi-cursor * {
+  cursor: none !important;
 }
 
 .nagi-cursor {
@@ -2701,10 +2699,4 @@ body.is-dragging-rail * {
 
 .nagi-cursor.is-pressed .nagi-cursor__img {
   transform: scale(0.88);
-}
-
-@media (hover: none), (pointer: coarse) {
-  .nagi-cursor {
-    display: none !important;
-  }
 }
