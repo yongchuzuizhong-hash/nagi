@@ -12,7 +12,7 @@
     rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&text=%E9%9C%9E%E9%97%B4%E5%87%AA%E7%83%82%E6%A2%97%E5%BA%93&display=swap"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261204h" />
+  <link rel="stylesheet" href="./styles.css?v=20261204j" />
 </head>
 <body>
   <div class="page-shell">
@@ -90,6 +90,8 @@
     <main class="main-container" aria-label="霞间凪烂梗库">
       <!-- ==================== 页面 1：烂梗库 ==================== -->
       <div class="page-view is-active" id="page-memes">
+      <!-- Bilibili 风格随机烂梗弹幕层（仅烂梗库页面显示，完全鼠标穿透） -->
+      <div class="danmaku-stage" id="danmaku-stage" aria-hidden="true"></div>
       <!-- 1. 随机一条烂梗卡片（rounded-2xl，整卡可点击复制） -->
       <article class="random-card" id="random-card" role="button" tabindex="0" aria-label="随机一条烂梗，点击可复制">
         <div class="random-card__top">
@@ -134,6 +136,10 @@
           </span>
           <button type="button" class="link-btn" id="btn-reset-filters" hidden>清空筛选</button>
           <button type="button" class="link-btn" id="btn-clear-preview" hidden>清空本地测试数据</button>
+          <button type="button" class="danmaku-toggle-btn is-on" id="btn-danmaku-toggle" title="开关烂梗弹幕">
+            <span class="danmaku-toggle-btn__dot"></span>
+            <span id="danmaku-toggle-text">弹幕：开</span>
+          </button>
         </div>
 
         <div class="tag-section">
@@ -524,6 +530,6 @@
   <!-- 轻提示 Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./app.js?v=20261204i"></script>
+  <script src="./app.js?v=20261204j"></script>
 </body>
 </html>

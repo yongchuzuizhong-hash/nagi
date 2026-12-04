@@ -567,6 +567,7 @@
             timeText: formatTime(Number(created.createdAt) || Date.now()),
           });
           showToast("发布成功，已存入数据库");
+          if (fireDanmakuNow) fireDanmakuNow(content, { highlight: true });
         } catch (err) {
           showToast(err.message || "发布失败，请稍后重试");
           state.submitting = false;
@@ -2583,10 +2584,158 @@
     window.setInterval(pollLiveStatus, 60000);
   }
 
+  /* ==================== Bilibili 风格随机烂梗弹幕 ==================== */
+  let fireDanmakuNow = null;
+
+  function initMemeDanmaku() {
+    const stage = document.getElementById("danmaku-stage");
+    const memesPage = document.getElementById("page-memes");
+    const toggleBtn = document.getElementById("btn-danmaku-toggle");
+    const toggleText = document.getElementById("danmaku-toggle-text");
+    if (!stage || !memesPage) return;
+
+    const STORAGE_KEY = "nagi_danmaku_enabled_v1";
+    const TRACK_COUNT = 7;
+    const COLORS = [
+      "#4c3b88",
+      "#5b46a8",
+      "#362b54",
+      "#008ec4",
+      "#9b59b6",
+      "#d45a90",
+      "#4a6fd4",
+    ];
+    const trackFreeAt = new Array(TRACK_COUNT).fill(0);
+    let enabled = true;
+    let lastMemeId = null;
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved === "0") enabled = false;
+    } catch {
+      // 忽略
+    }
+
+    function syncToggleUI() {
+      if (toggleBtn) toggleBtn.classList.toggle("is-on", enabled);
+      if (toggleText) toggleText.textContent = enabled ? "弹幕：开" : "弹幕：关";
+      stage.hidden = !enabled;
+      if (!enabled) {
+        stage.innerHTML = "";
+      }
+    }
+
+    function pickTrack() {
+      const now = Date.now();
+      const freeTracks = [];
+      for (let i = 0; i < TRACK_COUNT; i += 1) {
+        if (trackFreeAt[i] <= now) freeTracks.push(i);
+      }
+      if (freeTracks.length > 0) {
+        return freeTracks[Math.floor(Math.random() * freeTracks.length)];
+      }
+      // 全部轨道忙碌时挑最早空闲的一条
+      let best = 0;
+      for (let i = 1; i < TRACK_COUNT; i += 1) {
+        if (trackFreeAt[i] < trackFreeAt[best]) best = i;
+      }
+      return best;
+    }
+
+    function shoot(rawText, { highlight = false } = {}) {
+      if (!enabled || document.hidden || !memesPage.classList.contains("is-active")) return;
+      const clean = String(rawText || "").replace(/\s+/g, " ").trim();
+      if (!clean) return;
+      const text = clean.length > 42 ? `${clean.slice(0, 42)}…` : clean;
+
+      const stageW = stage.clientWidth || window.innerWidth;
+      const stageH = stage.clientHeight || Math.floor(window.innerHeight * 0.5);
+      const track = pickTrack();
+      const rowH = Math.max(34, Math.floor(stageH / TRACK_COUNT));
+      const top = Math.max(6, track * rowH + Math.floor(Math.random() * 6));
+
+      const el = document.createElement("span");
+      el.className = `danmaku-item${highlight ? " danmaku-item--mine" : ""}`;
+      el.textContent = text;
+      const fontSize = highlight ? 19 : 16 + Math.floor(Math.random() * 5);
+      el.style.fontSize = `${fontSize}px`;
+      el.style.top = `${top}px`;
+      el.style.color = highlight ? "#543ca6" : COLORS[Math.floor(Math.random() * COLORS.length)];
+      el.style.transform = `translate3d(${stageW + 24}px, 0, 0)`;
+
+      stage.appendChild(el);
+      const itemW = el.offsetWidth || text.length * fontSize;
+      const totalDist = stageW + itemW + 60;
+      const durationMs = Math.round(9500 + Math.random() * 4500 + Math.min(2500, itemW * 4));
+
+      // 按弹幕宽度动态设置该轨道冷却，避免前后弹幕追尾重叠
+      const speedPxPerMs = totalDist / durationMs;
+      const safeDelayMs = Math.max(1800, Math.round((itemW + 120) / speedPxPerMs));
+      trackFreeAt[track] = Date.now() + safeDelayMs;
+
+      const anim = el.animate(
+        [
+          { transform: `translate3d(${stageW + 24}px, 0, 0)` },
+          { transform: `translate3d(${-itemW - 36}px, 0, 0)` },
+        ],
+        {
+          duration: durationMs,
+          easing: "linear",
+          fill: "forwards",
+        }
+      );
+
+      anim.onfinish = () => el.remove();
+      anim.oncancel = () => el.remove();
+    }
+
+    fireDanmakuNow = shoot;
+
+    function shootRandomFromPool() {
+      if (!enabled || document.hidden || !memesPage.classList.contains("is-active")) return;
+      if (!state.memes || state.memes.length === 0) return;
+      if (stage.childElementCount >= 18) return;
+
+      const pool =
+        state.memes.length > 1
+          ? state.memes.filter((m) => m.id !== lastMemeId)
+          : state.memes;
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      if (!picked) return;
+      lastMemeId = picked.id;
+      shoot(picked.content);
+    }
+
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", () => {
+        enabled = !enabled;
+        try {
+          localStorage.setItem(STORAGE_KEY, enabled ? "1" : "0");
+        } catch {
+          // 忽略
+        }
+        syncToggleUI();
+        if (enabled) {
+          shootRandomFromPool();
+          setTimeout(shootRandomFromPool, 500);
+        }
+      });
+    }
+
+    syncToggleUI();
+
+    // 错峰发射初始热场弹幕 + 持续随机飘过
+    setTimeout(shootRandomFromPool, 700);
+    setTimeout(shootRandomFromPool, 1500);
+    setTimeout(shootRandomFromPool, 2400);
+    window.setInterval(shootRandomFromPool, 1750);
+  }
+
   function init() {
     initEntryNoticeModal();
     initCustomCursor();
     initLiveStatusPill();
+    initMemeDanmaku();
     renderFilterTags();
     renderComposerTags();
     renderRandomCard();
