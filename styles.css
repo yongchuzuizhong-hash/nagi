@@ -2861,3 +2861,259 @@ html.has-nagi-cursor * {
     display: none !important;
   }
 }
+
+/* ==================== 主题切换按钮与暗夜薰衣草紫深色模式 ==================== */
+.header-icon-btn--theme {
+  color: var(--accent-deep);
+  cursor: pointer;
+}
+
+.theme-icon--sun {
+  display: none;
+}
+
+html[data-theme="dark"] .theme-icon--moon {
+  display: none;
+}
+
+html[data-theme="dark"] .theme-icon--sun {
+  display: block;
+  color: #fbbf24;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-grad-start: #120f1c;
+  --bg-grad-mid: #1a1528;
+  --bg-grad-end: #221b35;
+
+  --surface-header: rgba(24, 19, 38, 0.78);
+  --surface-random: rgba(34, 28, 52, 0.62);
+  --surface-filter: rgba(31, 25, 48, 0.56);
+  --surface-card: rgba(36, 30, 56, 0.66);
+
+  --accent: #9b84ec;
+  --accent-hover: #ae9af4;
+  --accent-deep: #d9ceff;
+  --accent-soft: rgba(155, 132, 236, 0.18);
+  --accent-soft-hover: rgba(155, 132, 236, 0.28);
+  --accent-border: rgba(176, 156, 244, 0.5);
+  --accent-border-soft: rgba(164, 146, 232, 0.34);
+
+  --exclude-bg: rgba(58, 50, 82, 0.58);
+  --exclude-text: #8c82a8;
+  --exclude-border: rgba(130, 118, 166, 0.38);
+
+  --text-main: #f0ecfa;
+  --text-sub: #c4badb;
+  --text-muted: #9388b0;
+  --border-card: rgba(168, 150, 224, 0.24);
+  --border-input: rgba(172, 154, 230, 0.34);
+
+  --shadow-header: 0 6px 20px rgba(4, 2, 12, 0.42);
+  --shadow-random: 0 10px 24px rgba(4, 2, 12, 0.35);
+  --shadow-filter: 0 16px 32px rgba(4, 2, 12, 0.38);
+  --shadow-item: 0 4px 12px rgba(4, 2, 12, 0.28);
+  --shadow-float: 0 14px 36px rgba(4, 2, 12, 0.55);
+}
+
+html[data-theme="dark"] body::before {
+  opacity: 0.24;
+  filter: invert(0.92) hue-rotate(180deg) brightness(0.9);
+  mix-blend-mode: screen;
+}
+
+html[data-theme="dark"] body.is-nailong-page::before {
+  background:
+    linear-gradient(155deg, rgba(20, 16, 32, 0.82) 0%, rgba(28, 22, 46, 0.78) 100%),
+    url("./nailong-bg.webp") center / cover no-repeat;
+  opacity: 1;
+  filter: none;
+  mix-blend-mode: normal;
+}
+
+html[data-theme="dark"] .site-header {
+  border-bottom-color: rgba(168, 150, 224, 0.2);
+}
+
+html[data-theme="dark"] .brand__title {
+  background: linear-gradient(135deg, #d8ccff 0%, #b49eff 55%, #8ec5ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html[data-theme="dark"] .header-icon-btn,
+html[data-theme="dark"] .live-pill,
+html[data-theme="dark"] .side-rail__btn,
+html[data-theme="dark"] .page-btn,
+html[data-theme="dark"] .nl-hub-page-btn,
+html[data-theme="dark"] .wenai-mini-btn,
+html[data-theme="dark"] .wenai-head-btn {
+  background: rgba(38, 31, 58, 0.78);
+  border-color: var(--border-card);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .header-icon-btn:hover,
+html[data-theme="dark"] .live-pill:hover,
+html[data-theme="dark"] .page-btn:hover:not(:disabled),
+html[data-theme="dark"] .nl-hub-page-btn:hover:not(:disabled):not(.is-active),
+html[data-theme="dark"] .wenai-mini-btn:hover,
+html[data-theme="dark"] .wenai-head-btn:hover {
+  background: rgba(155, 132, 236, 0.24);
+  border-color: var(--accent-border);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .side-rail__btn.is-active,
+html[data-theme="dark"] .side-rail__btn.is-dragging {
+  background: rgba(155, 132, 236, 0.28);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .random-card:hover,
+html[data-theme="dark"] .meme-item:hover {
+  background: rgba(48, 39, 74, 0.8);
+}
+
+html[data-theme="dark"] .tag-chip {
+  background: rgba(40, 33, 62, 0.62);
+  color: var(--text-sub);
+}
+
+html[data-theme="dark"] .tag-chip:hover,
+html[data-theme="dark"] .tag-chip.is-included {
+  background: rgba(155, 132, 236, 0.26);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .search-form__input:focus,
+html[data-theme="dark"] .wenai-chat__input:focus,
+html[data-theme="dark"] .form-textarea:focus,
+html[data-theme="dark"] .nl-hub-jump-input:focus {
+  background: rgba(42, 34, 64, 0.6);
+}
+
+html[data-theme="dark"] .modal-card,
+html[data-theme="dark"] .entry-modal-box {
+  background: rgba(28, 23, 44, 0.96);
+  border-color: rgba(168, 150, 224, 0.32);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .form-textarea,
+html[data-theme="dark"] .nl-upload-box,
+html[data-theme="dark"] .nl-hub-jump-input,
+html[data-theme="dark"] .wenai-model-select {
+  background: rgba(20, 16, 32, 0.72);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .nl-compact-input[readonly] {
+  background: rgba(155, 132, 236, 0.16);
+  color: var(--accent-deep);
+}
+
+html[data-theme="dark"] .nl-source-tabs {
+  background: rgba(20, 16, 32, 0.7);
+}
+
+html[data-theme="dark"] .nl-source-tab.is-active {
+  background: rgba(155, 132, 236, 0.28);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .nl-hub-item {
+  background: rgba(36, 30, 56, 0.72);
+  border-color: var(--border-card);
+}
+
+html[data-theme="dark"] .nl-hub-item:hover,
+html[data-theme="dark"] .nl-hub-item.is-selected {
+  background: rgba(155, 132, 236, 0.25);
+  border-color: var(--accent);
+}
+
+/* 深色模式：奶家人 Grid */
+html[data-theme="dark"] .grid-page__title {
+  background: linear-gradient(135deg, #dcd0ff 0%, #a58ef6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html[data-theme="dark"] body.is-nailong-page .laplace-card,
+html[data-theme="dark"] .laplace-card {
+  background: rgba(28, 23, 44, 0.84);
+  border-color: rgba(168, 150, 224, 0.3);
+}
+
+html[data-theme="dark"] body.is-nailong-page .grid-page__header,
+html[data-theme="dark"] body.is-nailong-page .laplace-controls {
+  background: rgba(28, 23, 44, 0.78);
+  border-color: rgba(168, 150, 224, 0.28);
+}
+
+html[data-theme="dark"] .laplace-cell__avatar-wrap {
+  background: rgba(54, 44, 82, 0.56);
+  border-color: rgba(168, 150, 224, 0.34);
+}
+
+html[data-theme="dark"] .laplace-cell__plus {
+  color: rgba(204, 190, 246, 0.5);
+}
+
+/* 深色模式：凪文爱聊天室 */
+html[data-theme="dark"] .wenai-card,
+html[data-theme="dark"] .wenai-chat {
+  background: rgba(28, 23, 44, 0.68);
+  border-color: rgba(168, 150, 224, 0.26);
+}
+
+html[data-theme="dark"] .wenai-chat__head {
+  background: rgba(36, 30, 56, 0.55);
+  border-bottom-color: rgba(168, 150, 224, 0.22);
+}
+
+html[data-theme="dark"] .wenai-msg--nagi .wenai-msg__bubble,
+html[data-theme="dark"] .wenai-sticker-card {
+  background: rgba(42, 35, 64, 0.86);
+  border-color: rgba(168, 150, 224, 0.32);
+  color: var(--text-main);
+}
+
+/* 深色模式：弹幕描边与开关 */
+html[data-theme="dark"] .danmaku-item {
+  text-shadow:
+    1px 1px 0 rgba(14, 10, 24, 0.92),
+    -1px -1px 0 rgba(14, 10, 24, 0.92),
+    1px -1px 0 rgba(14, 10, 24, 0.92),
+    -1px 1px 0 rgba(14, 10, 24, 0.92),
+    0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] .danmaku-item--mine {
+  background: rgba(38, 30, 62, 0.84);
+  color: #e2d6ff !important;
+}
+
+html[data-theme="dark"] .danmaku-toggle-btn {
+  background: rgba(38, 31, 58, 0.72);
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .danmaku-toggle-btn.is-on {
+  background: rgba(0, 161, 214, 0.18);
+  color: #66d9ff;
+}
+
+html[data-theme="dark"] .empty-card {
+  background: rgba(32, 26, 50, 0.65);
+}
+
+html[data-theme="dark"] .entry-btn-leave {
+  background: rgba(48, 39, 74, 0.75);
+  color: var(--text-sub);
+}

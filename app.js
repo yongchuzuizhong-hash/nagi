@@ -2765,7 +2765,47 @@
     window.setInterval(shootRandomFromPool, 1750);
   }
 
+  /* ==================== 深色 / 浅色模式一键切换 ==================== */
+  function initThemeToggle() {
+    const btn = document.getElementById("btn-theme-toggle");
+    const metaTheme = document.getElementById("meta-theme-color");
+    if (!btn) return;
+
+    const STORAGE_KEY = "nagi_theme_v1";
+
+    function applyTheme(theme, persist = false) {
+      const isDark = theme === "dark";
+      if (isDark) {
+        document.documentElement.setAttribute("data-theme", "dark");
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+      }
+      if (metaTheme) {
+        metaTheme.setAttribute("content", isDark ? "#171324" : "#f3eff8");
+      }
+      btn.title = isDark ? "切换为浅色模式" : "切换为深色模式";
+      btn.setAttribute("aria-label", btn.title);
+      if (persist) {
+        try {
+          localStorage.setItem(STORAGE_KEY, isDark ? "dark" : "light");
+        } catch {
+          // 忽略
+        }
+      }
+    }
+
+    const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    applyTheme(current, false);
+
+    btn.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next, true);
+      showToast(next === "dark" ? "已切换为深色模式 🌙" : "已切换为浅色模式 ☀️");
+    });
+  }
+
   function init() {
+    initThemeToggle();
     initEntryNoticeModal();
     initCustomCursor();
     initLiveStatusPill();
