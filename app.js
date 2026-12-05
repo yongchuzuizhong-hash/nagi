@@ -2780,7 +2780,7 @@
     if (!stage || !memesPage) return;
 
     const STORAGE_KEY = "nagi_danmaku_enabled_v1";
-    const TRACK_COUNT = 10;
+    const TRACK_COUNT = 14;
     const COLORS = [
       "#6b52c7", // 薰衣草紫
       "#0099d6", // B站蓝
@@ -2864,8 +2864,8 @@
       const stageW = stage.clientWidth || window.innerWidth;
       const stageH = stage.clientHeight || Math.floor(window.innerHeight * 0.85);
       const track = pickTrack();
-      const rowH = Math.max(42, Math.floor(stageH / TRACK_COUNT));
-      const top = Math.max(8, track * rowH + Math.floor(Math.random() * 10));
+      const rowH = Math.max(32, Math.floor(stageH / TRACK_COUNT));
+      const top = Math.max(6, track * rowH + Math.floor(Math.random() * 8));
       const { fontSize, opacity, speedFactor } = pickDanmakuStyle(highlight);
 
       const el = document.createElement("span");
@@ -2889,7 +2889,7 @@
       const durationMs = Math.round((9500 + Math.random() * 4000 + Math.min(2600, itemW * 3.5)) * speedFactor);
 
       const speedPxPerMs = totalDist / durationMs;
-      const safeDelayMs = Math.max(1800, Math.round((itemW + 130) / speedPxPerMs));
+      const safeDelayMs = Math.max(1100, Math.round((itemW + 75) / speedPxPerMs));
       trackFreeAt[track] = Date.now() + safeDelayMs;
 
       const anim = el.animate(
@@ -2913,7 +2913,7 @@
     function shootRandomFromPool() {
       if (!enabled || document.hidden || !memesPage.classList.contains("is-active")) return;
       if (!state.memes || state.memes.length === 0) return;
-      if (stage.childElementCount >= 18) return;
+      if (stage.childElementCount >= 34) return;
 
       const pool =
         state.memes.length > 1
@@ -2943,11 +2943,11 @@
 
     syncToggleUI();
 
-    // 错峰发射初始热场弹幕 + 持续随机飘过
-    setTimeout(shootRandomFromPool, 700);
-    setTimeout(shootRandomFromPool, 1500);
-    setTimeout(shootRandomFromPool, 2400);
-    window.setInterval(shootRandomFromPool, 1750);
+    // 错峰发射初始热场弹幕 + 高密度持续随机飘过
+    [350, 750, 1150, 1550, 1950, 2350].forEach((delay) => {
+      setTimeout(shootRandomFromPool, delay);
+    });
+    window.setInterval(shootRandomFromPool, 780);
   }
 
   /* ==================== 深色 / 浅色模式一键切换 ==================== */
