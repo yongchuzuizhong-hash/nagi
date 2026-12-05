@@ -27,7 +27,7 @@
     rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&text=%E9%9C%9E%E9%97%B4%E5%87%AA%E7%83%82%E6%A2%97%E5%BA%93&display=swap"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261205" />
+  <link rel="stylesheet" href="./styles.css?v=20261205c" />
 </head>
 <body>
   <div class="page-shell">
@@ -261,45 +261,51 @@
         </section>
       </div>
 
-      <!-- ==================== 页面 4：凪文爱（霞间凪 AI 角色卡 & 对话） ==================== -->
+      <!-- ==================== 页面 4：凪文爱（QQ 风格霞间凪 AI 聊天室） ==================== -->
       <div class="page-view" id="page-wenai">
         <div class="wenai-layout">
-          <!-- 左侧：霞间凪角色卡档案 -->
-          <aside class="wenai-card" aria-label="霞间凪 AI 角色卡">
-            <div class="wenai-card__banner">
-              <div class="wenai-card__avatar-wrap">
-                <img class="wenai-card__avatar" src="./avatar.jpg" alt="霞间凪_Nagi" />
-                <span class="wenai-card__online" title="在线营业中"></span>
+          <section class="wenai-chat qq-chat" aria-label="与霞间凪对话">
+            <!-- QQ 顶部联系人状态栏 -->
+            <header class="qq-chat__head">
+              <div class="qq-chat__peer">
+                <div class="qq-chat__avatar-wrap">
+                  <img class="qq-chat__avatar" src="./avatar.jpg" alt="霞间凪_Nagi" />
+                  <span class="qq-chat__online-dot" title="在线"></span>
+                </div>
+                <div class="qq-chat__peer-info">
+                  <div class="qq-chat__name-row">
+                    <h2 class="qq-chat__name">霞间凪_Nagi</h2>
+                    <span class="qq-chat__status" id="wenai-peer-status">在线</span>
+                  </div>
+                  <p class="qq-chat__sign">「hello happiness」于是我开始爱上身边的一切 ᵔᴗᵔ</p>
+                </div>
               </div>
-              <div class="wenai-card__identity">
-                <h2 class="wenai-card__name">霞间凪_Nagi</h2>
-                <p class="wenai-card__motto">「hello happiness」于是我开始爱上身边的一切 ᵔᴗᵔ</p>
-              </div>
-            </div>
-          </aside>
-
-          <!-- 右侧：实时对话窗口 -->
-          <section class="wenai-chat" aria-label="与霞间凪对话">
-            <header class="wenai-chat__head">
               <div class="wenai-chat__head-right">
-                <button type="button" class="wenai-head-btn" id="btn-wenai-api">配置 AI 接口</button>
-                <button type="button" class="wenai-head-btn" id="btn-wenai-reset">重置对话</button>
+                <button type="button" class="qq-head-btn" id="btn-wenai-api">配置 AI 接口</button>
+                <button type="button" class="qq-head-btn" id="btn-wenai-reset">重置对话</button>
               </div>
             </header>
 
-            <div class="wenai-chat__messages" id="wenai-messages" aria-live="polite">
-              <!-- 由 JS 渲染消息气泡 -->
+            <!-- QQ 消息滚动区 -->
+            <div class="wenai-chat__messages qq-chat__messages" id="wenai-messages" aria-live="polite">
+              <!-- 由 JS 渲染时间条与气泡 -->
             </div>
 
-            <form class="wenai-chat__form" id="wenai-chat-form">
+            <!-- QQ 底部输入区（经典上下分区 + 右下角 QQ 蓝发送按钮） -->
+            <form class="qq-chat__composer" id="wenai-chat-form">
+              <div class="qq-chat__toolbar">
+                <span class="qq-chat__hint">Enter 发送 · Shift + Enter 换行</span>
+              </div>
               <textarea
                 id="wenai-input"
-                class="wenai-chat__input"
-                rows="1"
+                class="qq-chat__input"
+                rows="3"
                 maxlength="600"
-                placeholder="跟霞间凪说点什么吧...（Enter 发送，Shift+Enter 换行）"
+                placeholder="输入消息..."
               ></textarea>
-              <button type="submit" class="btn-upload wenai-send-btn" id="btn-wenai-send">发送</button>
+              <div class="qq-chat__send-bar">
+                <button type="submit" class="qq-send-btn" id="btn-wenai-send">发送</button>
+              </div>
             </form>
           </section>
         </div>
@@ -569,6 +575,6 @@
   <!-- 轻提示 Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./app.js?v=20261205b"></script>
+  <script src="./app.js?v=20261205c"></script>
 </body>
 </html>

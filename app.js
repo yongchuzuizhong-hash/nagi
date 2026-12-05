@@ -1727,6 +1727,7 @@
     const sendBtn = document.getElementById("btn-wenai-send");
     const bioEl = document.getElementById("wenai-card-bio");
     const modeBadge = document.getElementById("wenai-mode-badge");
+    const peerStatusEl = document.getElementById("wenai-peer-status");
     const sceneBtns = document.querySelectorAll("[data-scene]");
     const quickBtns = document.querySelectorAll("[data-quick]");
     const copyPromptBtn = document.getElementById("btn-wenai-copy-prompt");
@@ -1948,7 +1949,29 @@
       return null;
     }
 
+    let lastTimeLabelAt = 0;
+
+    function maybeAppendTimeDivider(force = false) {
+      const now = Date.now();
+      if (!force && now - lastTimeLabelAt < 180000) return;
+      lastTimeLabelAt = now;
+      const d = new Date(now);
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mm = String(d.getMinutes()).padStart(2, "0");
+      const divider = document.createElement("div");
+      divider.className = "qq-time-divider";
+      divider.textContent = `${hh}:${mm}`;
+      messagesEl.appendChild(divider);
+    }
+
+    function setPeerTyping(isTyping) {
+      if (!peerStatusEl) return;
+      peerStatusEl.textContent = isTyping ? "对方正在输入..." : "在线";
+      peerStatusEl.classList.toggle("is-typing", isTyping);
+    }
+
     function appendMessageBubble(role, text, { typing = false } = {}) {
+      if (!typing) maybeAppendTimeDivider(false);
       const row = document.createElement("div");
       row.className = `wenai-msg wenai-msg--${role === "user" ? "user" : "nagi"}`;
 
@@ -1958,6 +1981,11 @@
         avatar.src = "./avatar.jpg";
         avatar.alt = "霞间凪";
         row.appendChild(avatar);
+      } else {
+        const userAvatar = document.createElement("span");
+        userAvatar.className = "qq-user-avatar";
+        userAvatar.textContent = "我";
+        row.appendChild(userAvatar);
       }
 
       const contentWrap = document.createElement("div");
@@ -2012,6 +2040,8 @@
       const greeting = NAGI_CARD.scenarios[chatState.scene].greeting;
       chatState.history = [{ role: "assistant", content: greeting }];
       messagesEl.innerHTML = "";
+      lastTimeLabelAt = 0;
+      maybeAppendTimeDivider(true);
       appendMessageBubble("assistant", greeting);
     }
 
@@ -2120,6 +2150,7 @@
       chatState.history.push({ role: "user", content: text });
       appendMessageBubble("user", text);
 
+      setPeerTyping(true);
       const typingRow = appendMessageBubble("assistant", "", { typing: true });
 
       try {
@@ -2179,6 +2210,7 @@
           attachNaiwaSticker(msgRow, keyword);
         }
       } finally {
+        setPeerTyping(false);
         chatState.sending = false;
         if (sendBtn) sendBtn.disabled = false;
         inputEl.focus();
