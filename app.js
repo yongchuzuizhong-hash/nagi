@@ -676,6 +676,26 @@
       wenai: "凪文爱 · 霞间凪烂梗库",
     };
 
+    const PAGE_HASHES = {
+      memes: "",
+      nailong: "#nailong",
+      quiz: "#17*17",
+      wenai: "#wenai",
+    };
+
+    function resolvePageFromHash(rawHash) {
+      let clean = String(rawHash || "").replace(/^#/, "");
+      try {
+        clean = decodeURIComponent(clean);
+      } catch {
+        // 忽略非法编码
+      }
+      if (!clean || clean === "memes") return "memes";
+      if (clean === "17*17" || clean === "quiz") return "quiz";
+      if (PAGE_TITLES[clean]) return clean;
+      return "memes";
+    }
+
     function switchPage(pageId) {
       if (!PAGE_TITLES[pageId]) return;
       els.sideRailBtns.forEach((btn) => {
@@ -686,8 +706,10 @@
       });
       document.body.classList.toggle("is-nailong-page", pageId === "nailong");
       document.title = PAGE_TITLES[pageId];
-      if (window.location.hash !== `#${pageId}`) {
-        history.replaceState(null, "", `#${pageId}`);
+      const targetHash = PAGE_HASHES[pageId] ?? "";
+      if (window.location.hash !== targetHash) {
+        const cleanBase = `${window.location.pathname}${window.location.search}`;
+        history.replaceState(null, "", targetHash ? `${cleanBase}${targetHash}` : cleanBase);
       }
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -889,16 +911,13 @@
       });
     }
 
-    const initialHash = window.location.hash.replace("#", "");
-    if (PAGE_TITLES[initialHash]) {
-      switchPage(initialHash);
+    const initialPage = resolvePageFromHash(window.location.hash);
+    if (initialPage !== "memes" || window.location.hash) {
+      switchPage(initialPage);
     }
 
     window.addEventListener("hashchange", () => {
-      const nextHash = window.location.hash.replace("#", "");
-      if (PAGE_TITLES[nextHash]) {
-        switchPage(nextHash);
-      }
+      switchPage(resolvePageFromHash(window.location.hash));
     });
   }
 
