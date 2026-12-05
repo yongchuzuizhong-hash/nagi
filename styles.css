@@ -3322,10 +3322,98 @@ html[data-theme="dark"] .entry-btn-leave {
 }
 
 .qq-chat__toolbar {
-  padding: 6px 16px 2px;
+  padding: 6px 14px 2px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
+}
+
+.qq-chat__tools-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.qq-tool-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #5e6678;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.qq-tool-btn:hover {
+  background: rgba(0, 153, 255, 0.12);
+  color: #0088e8;
+}
+
+.qq-pending-img-bar {
+  padding: 6px 16px 2px;
+  display: flex;
+  align-items: center;
+}
+
+.qq-pending-img-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.qq-pending-img-wrap img {
+  height: 68px;
+  max-width: 140px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid rgba(206, 210, 224, 0.9);
+  display: block;
+}
+
+.qq-pending-img-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(30, 32, 42, 0.82);
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qq-pending-img-remove:hover {
+  background: #ef4444;
+}
+
+.qq-msg-img {
+  max-width: 220px;
+  max-height: 220px;
+  border-radius: 10px;
+  object-fit: cover;
+  display: block;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.qq-chat .wenai-msg--user .wenai-msg__content {
+  align-items: flex-end;
+}
+
+html[data-theme="dark"] .qq-tool-btn {
+  color: #a6acc4;
+}
+
+html[data-theme="dark"] .qq-tool-btn:hover {
+  background: rgba(0, 153, 255, 0.2);
+  color: #66c2ff;
 }
 
 .qq-chat__hint {

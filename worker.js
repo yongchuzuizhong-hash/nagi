@@ -202,6 +202,29 @@ async function handleNaiwahubMedia(url) {
   }
 }
 
+function sanitizeChatMessageContent(rawContent) {
+  if (typeof rawContent === "string") {
+    return rawContent.trim().slice(0, 2000);
+  }
+  if (Array.isArray(rawContent)) {
+    const parts = [];
+    for (const part of rawContent.slice(0, 4)) {
+      if (part?.type === "text" && typeof part.text === "string" && part.text.trim()) {
+        parts.push({ type: "text", text: part.text.trim().slice(0, 2000) });
+      } else if (
+        part?.type === "image_url" &&
+        typeof part?.image_url?.url === "string" &&
+        /^data:image\/(?:jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(part.image_url.url) &&
+        part.image_url.url.length <= 1_800_000
+      ) {
+        parts.push({ type: "image_url", image_url: { url: part.image_url.url } });
+      }
+    }
+    return parts.length > 0 ? parts : "";
+  }
+  return "";
+}
+
 /* ==================== 凪文爱 AI 角色对话代理 API ==================== */
 async function handleChatProxy(request, env) {
   let body;
@@ -237,7 +260,7 @@ async function handleChatProxy(request, env) {
   }
   for (const m of rawMessages.slice(-20)) {
     if (!m || (m.role !== "user" && m.role !== "assistant")) continue;
-    const content = typeof m.content === "string" ? m.content.trim().slice(0, 2000) : "";
+    const content = sanitizeChatMessageContent(m.content);
     if (content) messages.push({ role: m.role, content });
   }
   if (messages.length === 0) {

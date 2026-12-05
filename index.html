@@ -27,7 +27,7 @@
     rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&text=%E9%9C%9E%E9%97%B4%E5%87%AA%E7%83%82%E6%A2%97%E5%BA%93&display=swap"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261205c" />
+  <link rel="stylesheet" href="./styles.css?v=20261205d" />
 </head>
 <body>
   <div class="page-shell">
@@ -291,17 +291,33 @@
               <!-- 由 JS 渲染时间条与气泡 -->
             </div>
 
-            <!-- QQ 底部输入区（经典上下分区 + 右下角 QQ 蓝发送按钮） -->
+            <!-- QQ 底部输入区（经典上下分区 + 图片上传/截图粘贴 + 右下角 QQ 蓝发送按钮） -->
             <form class="qq-chat__composer" id="wenai-chat-form">
               <div class="qq-chat__toolbar">
-                <span class="qq-chat__hint">Enter 发送 · Shift + Enter 换行</span>
+                <div class="qq-chat__tools-left">
+                  <label class="qq-tool-btn" for="wenai-image-input" title="发送图片（也支持在输入框直接 Ctrl+V 粘贴截图）">
+                    <input type="file" id="wenai-image-input" accept="image/*" hidden />
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                      <circle cx="8.5" cy="8.5" r="1.5" />
+                      <polyline points="21 15 16 10 5 21" />
+                    </svg>
+                  </label>
+                </div>
+                <span class="qq-chat__hint">Enter 发送 · Shift + Enter 换行 · 支持粘贴图片</span>
+              </div>
+              <div class="qq-pending-img-bar" id="wenai-pending-img-bar" hidden>
+                <div class="qq-pending-img-wrap">
+                  <img id="wenai-pending-img" alt="待发送图片预览" />
+                  <button type="button" class="qq-pending-img-remove" id="btn-wenai-remove-img" title="移除图片" aria-label="移除图片">×</button>
+                </div>
               </div>
               <textarea
                 id="wenai-input"
                 class="qq-chat__input"
                 rows="3"
                 maxlength="600"
-                placeholder="输入消息..."
+                placeholder="输入消息，或直接 Ctrl+V 粘贴图片..."
               ></textarea>
               <div class="qq-chat__send-bar">
                 <button type="submit" class="qq-send-btn" id="btn-wenai-send">发送</button>
@@ -575,6 +591,6 @@
   <!-- 轻提示 Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./app.js?v=20261205c"></script>
+  <script src="./app.js?v=20261205d"></script>
 </body>
 </html>

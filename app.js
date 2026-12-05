@@ -1725,6 +1725,10 @@
     const chatForm = document.getElementById("wenai-chat-form");
     const inputEl = document.getElementById("wenai-input");
     const sendBtn = document.getElementById("btn-wenai-send");
+    const imageInputEl = document.getElementById("wenai-image-input");
+    const pendingImgBar = document.getElementById("wenai-pending-img-bar");
+    const pendingImgEl = document.getElementById("wenai-pending-img");
+    const removeImgBtn = document.getElementById("btn-wenai-remove-img");
     const bioEl = document.getElementById("wenai-card-bio");
     const modeBadge = document.getElementById("wenai-mode-badge");
     const peerStatusEl = document.getElementById("wenai-peer-status");
@@ -1970,7 +1974,7 @@
       peerStatusEl.classList.toggle("is-typing", isTyping);
     }
 
-    function appendMessageBubble(role, text, { typing = false } = {}) {
+    function appendMessageBubble(role, text, { typing = false, imageUrl = "" } = {}) {
       if (!typing) maybeAppendTimeDivider(false);
       const row = document.createElement("div");
       row.className = `wenai-msg wenai-msg--${role === "user" ? "user" : "nagi"}`;
@@ -1991,14 +1995,28 @@
       const contentWrap = document.createElement("div");
       contentWrap.className = "wenai-msg__content";
 
-      const bubble = document.createElement("div");
-      bubble.className = "wenai-msg__bubble";
-      if (typing) {
-        bubble.innerHTML = '<span class="wenai-typing"><span></span><span></span><span></span></span>';
-      } else {
-        bubble.textContent = text;
+      if (imageUrl) {
+        const img = document.createElement("img");
+        img.className = "qq-msg-img";
+        img.src = imageUrl;
+        img.alt = "发送的图片";
+        img.addEventListener("load", () => {
+          messagesEl.scrollTop = messagesEl.scrollHeight;
+        });
+        contentWrap.appendChild(img);
       }
-      contentWrap.appendChild(bubble);
+
+      if (typing || text) {
+        const bubble = document.createElement("div");
+        bubble.className = "wenai-msg__bubble";
+        if (typing) {
+          bubble.innerHTML = '<span class="wenai-typing"><span></span><span></span><span></span></span>';
+        } else {
+          bubble.textContent = text;
+        }
+        contentWrap.appendChild(bubble);
+      }
+
       row.appendChild(contentWrap);
       messagesEl.appendChild(row);
       messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -2138,17 +2156,115 @@
       ]);
     }
 
+    let pendingImageDataUrl = "";
+
+    function clearPendingImage() {
+      pendingImageDataUrl = "";
+      if (pendingImgEl) pendingImgEl.src = "";
+      if (pendingImgBar) pendingImgBar.hidden = true;
+      if (imageInputEl) imageInputEl.value = "";
+    }
+
+    function compressChatImage(file) {
+      return new Promise((resolve, reject) => {
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+          const maxSide = 1024;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxSide || h > maxSide) {
+            const ratio = maxSide / Math.max(w, h);
+            w = Math.round(w * ratio);
+            h = Math.round(h * ratio);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", 0.82));
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error("图片读取失败"));
+        };
+        img.src = objectUrl;
+      });
+    }
+
+    async function stageChatImageFile(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        showToast("请选择或粘贴图片文件");
+        return;
+      }
+      try {
+        const dataUrl = await compressChatImage(file);
+        pendingImageDataUrl = dataUrl;
+        if (pendingImgEl) pendingImgEl.src = dataUrl;
+        if (pendingImgBar) pendingImgBar.hidden = false;
+        inputEl.focus();
+      } catch (err) {
+        showToast(err.message || "图片处理失败");
+      }
+    }
+
+    if (imageInputEl) {
+      imageInputEl.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) stageChatImageFile(file);
+      });
+    }
+    if (removeImgBtn) {
+      removeImgBtn.addEventListener("click", clearPendingImage);
+    }
+    inputEl.addEventListener("paste", (e) => {
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            stageChatImageFile(file);
+            break;
+          }
+        }
+      }
+    });
+
     async function sendUserMessage(rawText) {
       const text = rawText.trim();
-      if (!text || chatState.sending) return;
+      const attachedImg = pendingImageDataUrl;
+      if ((!text && !attachedImg) || chatState.sending) return;
 
       chatState.sending = true;
       if (sendBtn) sendBtn.disabled = true;
       inputEl.value = "";
       inputEl.style.height = "";
+      clearPendingImage();
 
-      chatState.history.push({ role: "user", content: text });
-      appendMessageBubble("user", text);
+      const historyText = attachedImg ? (text ? `${text} [图片]` : "[发送了一张图片]") : text;
+      const prevMessages = chatState.history.slice(-15);
+      chatState.history.push({ role: "user", content: historyText });
+      appendMessageBubble("user", text, { imageUrl: attachedImg });
+
+      // 构造发给大模型的消息（当本轮含图片时，附带标准 OpenAI Vision image_url）
+      const outgoingMessages = [...prevMessages];
+      if (attachedImg) {
+        outgoingMessages.push({
+          role: "user",
+          content: [
+            { type: "text", text: text || "看看我发给你的这张图，用你平时的语气聊聊它吧！" },
+            { type: "image_url", image_url: { url: attachedImg } },
+          ],
+        });
+      } else {
+        outgoingMessages.push({ role: "user", content: text });
+      }
 
       setPeerTyping(true);
       const typingRow = appendMessageBubble("assistant", "", { typing: true });
@@ -2163,7 +2279,7 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               systemPrompt: NAGI_CARD.systemPrompt,
-              messages: chatState.history.slice(-16),
+              messages: outgoingMessages,
               apiBase: chatState.apiCfg.base,
               apiKey: chatState.apiCfg.key,
               model: chatState.apiCfg.model,
@@ -2177,13 +2293,17 @@
           } else if (data.fallback) {
             // 服务端与前端均未配置 Key：平滑走内置角色引擎
             await new Promise((r) => setTimeout(r, 420 + Math.random() * 280));
-            replyText = generateBuiltinNagiReply(text);
+            replyText = attachedImg
+              ? "诶你发了张图过来呀！不过现在是内置轻对话模式我还看不见图片，点右上角「配置 AI 接口」选一个带「可识别图像」的模型就能让我看图吐槽啦。[奶蛙:好奇]"
+              : generateBuiltinNagiReply(text);
           } else {
             throw new Error(data.error || "AI 接口请求失败");
           }
         } else {
           await new Promise((r) => setTimeout(r, 420));
-          replyText = generateBuiltinNagiReply(text);
+          replyText = attachedImg
+            ? "本地预览模式暂时没法识图哦，访问线上网址并选一个带「可识别图像」的模型就能让我看图啦。[奶蛙:好奇]"
+            : generateBuiltinNagiReply(text);
         }
 
         typingRow.remove();
@@ -2311,9 +2431,11 @@
         label: "硅基流动 SiliconFlow",
         base: "https://api.siliconflow.cn/v1",
         models: [
-          "deepseek-ai/DeepSeek-V4-Pro",
           "deepseek-ai/DeepSeek-V4.1-Flash",
+          "deepseek-ai/DeepSeek-V4-Pro",
           "Pro/deepseek-ai/DeepSeek-V4-Pro",
+          "Qwen/Qwen3-VL-32B-Instruct",
+          "Qwen/Qwen2.5-VL-72B-Instruct",
           "Qwen/Qwen4-Max",
           "Qwen/Qwen3.8-Max",
           "Qwen/Qwen3.8-Flash",
@@ -2353,6 +2475,18 @@
       });
     }
 
+    function isVisionModel(modelId) {
+      const m = String(modelId || "").toLowerCase();
+      return (
+        /(?:^|[-/_])vl(?:[-/_]|$)|vision|multimodal|glm-4\.5v|glm-4v/.test(m) ||
+        /^gpt-(?:6|5\.6|5|4o|4\.1)/.test(m) ||
+        /^o[34](?:-|$)/.test(m) ||
+        /^gemini-/.test(m) ||
+        /claude-(?:opus|sonnet|haiku|fable|3\.5|3\.7|4|5)/.test(m) ||
+        /deepseek-(?:v4\.1-)?flash/.test(m)
+      );
+    }
+
     function populateModelSelect(models, preferred = "") {
       if (!apiModelSelect) return;
       apiModelSelect.innerHTML = "";
@@ -2360,7 +2494,7 @@
       list.forEach((m) => {
         const opt = document.createElement("option");
         opt.value = m;
-        opt.textContent = m;
+        opt.textContent = isVisionModel(m) ? `${m}（可识别图像）` : m;
         apiModelSelect.appendChild(opt);
       });
       if (preferred && list.includes(preferred)) {
