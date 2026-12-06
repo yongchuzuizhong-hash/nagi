@@ -2994,7 +2994,6 @@
     const startPanel = document.getElementById("quiz-start-panel");
     const playPanel = document.getElementById("quiz-play-panel");
     const resultPanel = document.getElementById("quiz-result-panel");
-    const bestPill = document.getElementById("quiz-best-pill");
     const startBtn = document.getElementById("btn-quiz-start");
     const retryBtn = document.getElementById("btn-quiz-retry");
     const abortBtn = document.getElementById("btn-quiz-abort");
@@ -3020,7 +3019,6 @@
 
     if (!startPanel || !playPanel || !resultPanel || !startBtn) return;
 
-    const STORAGE_BEST_KEY = "nagi_quiz_best_v2";
     const OPTION_KEYS = ["A", "B", "C", "D"];
 
     const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
@@ -3612,43 +3610,6 @@
       return `${m}:${s}`;
     }
 
-    function loadBest() {
-      try {
-        const raw = localStorage.getItem(STORAGE_BEST_KEY);
-        return raw ? JSON.parse(raw) : null;
-      } catch {
-        return null;
-      }
-    }
-
-    function saveBest(score, elapsedSec) {
-      try {
-        const prev = loadBest();
-        const plays = (prev?.plays || 0) + 1;
-        const bestScore = prev ? Math.max(prev.bestScore || 0, score) : score;
-        const bestTime =
-          prev && prev.bestScore > score
-            ? prev.bestTime
-            : prev && prev.bestScore === score
-              ? Math.min(prev.bestTime || elapsedSec, elapsedSec)
-              : elapsedSec;
-        localStorage.setItem(STORAGE_BEST_KEY, JSON.stringify({ bestScore, bestTime, plays }));
-      } catch {
-        // 忽略
-      }
-    }
-
-    function renderBestPill() {
-      if (!bestPill) return;
-      const best = loadBest();
-      if (!best) {
-        bestPill.hidden = true;
-        return;
-      }
-      bestPill.textContent = `历史最高：${best.bestScore} 分 · 已测 ${best.plays} 次`;
-      bestPill.hidden = false;
-    }
-
     function stopTimer() {
       if (quizState.timerId) {
         clearInterval(quizState.timerId);
@@ -3737,8 +3698,6 @@
     function finishQuiz() {
       stopTimer();
       quizState.elapsedSec = Math.max(1, Math.round((Date.now() - quizState.startedAt) / 1000));
-      saveBest(quizState.score, quizState.elapsedSec);
-      renderBestPill();
 
       const correctCount = quizState.records.filter((r) => r.isCorrect).length;
       const sigRecord = quizState.records.find((r) => r.question.isSignature17);
@@ -3846,7 +3805,6 @@
       }
     });
 
-    renderBestPill();
     showPanel("idle");
   }
 
