@@ -3583,7 +3583,7 @@ html[data-theme="dark"] .qq-chat__input {
 }
 
 .quiz-title {
-  margin: 0 0 10px;
+  margin: 0 0 24px;
   font-size: 30px;
   font-weight: 800;
   color: var(--text-main);
