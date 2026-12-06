@@ -3745,10 +3745,10 @@
       const sigOk = sigRecord ? sigRecord.isCorrect : false;
 
       const isNagi = !sigOk || quizState.score <= 0;
-      const title = isNagi ? "霞间凪" : "大于霞间凪";
+      const title = isNagi ? "鉴定为：霞间凪" : "鉴定为：大于霞间凪";
       const emoteSrc = isNagi
-        ? "./quiz-dum.webp"
-        : `./quiz-score-${Math.min(10, Math.max(1, quizState.score))}.webp`;
+        ? "./quiz-dum.webp?v=20261206f"
+        : `./quiz-score-${Math.min(10, Math.max(1, quizState.score))}.webp?v=20261206f`;
 
       resultScoreEl.textContent = String(quizState.score);
       resultRankTitleEl.textContent = title;
