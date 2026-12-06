@@ -3015,7 +3015,6 @@
     const resultRankTitleEl = document.getElementById("quiz-result-rank-title");
     const resultEmoteEl = document.getElementById("quiz-result-emote");
     const resultStatsEl = document.getElementById("quiz-result-stats");
-    const reviewListEl = document.getElementById("quiz-review-list");
 
     if (!startPanel || !playPanel || !resultPanel || !startBtn) return;
 
@@ -3720,26 +3719,6 @@
         `<span class="quiz-stat-chip">答对：${correctCount} / 10 题</span>`,
         `<span class="quiz-stat-chip">用时：${formatClock(quizState.elapsedSec)}</span>`,
       ].join("");
-
-      reviewListEl.innerHTML = "";
-      quizState.records.forEach((rec, i) => {
-        const q = rec.question;
-        const li = document.createElement("li");
-        li.className = `quiz-review-item${rec.isCorrect ? "" : " is-wrong"}`;
-        const chosenStr = `${OPTION_KEYS[rec.chosenIdx]}. ${q.options[rec.chosenIdx]}`;
-        const ansStr = `${OPTION_KEYS[q.answerIndex]}. ${q.options[q.answerIndex]}`;
-        li.innerHTML = `
-          <div class="quiz-review-item__top">
-            <div class="quiz-review-item__expr">${i + 1}. ${q.exprHtml}</div>
-            <span class="quiz-review-item__status ${rec.isCorrect ? "is-ok" : "is-no"}">${rec.isCorrect ? "正确" : "错误"}</span>
-          </div>
-          <div class="quiz-review-item__meta">
-            你的选择：${escapeHtml(chosenStr)}${rec.isCorrect ? "" : `　|　正确答案：${escapeHtml(ansStr)}`}<br />
-            解析：${escapeHtml(q.explain)}
-          </div>
-        `;
-        reviewListEl.appendChild(li);
-      });
 
       showPanel("result");
     }
