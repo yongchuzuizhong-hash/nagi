@@ -3012,16 +3012,15 @@
     const feedbackTitleEl = document.getElementById("quiz-feedback-title");
     const feedbackExplainEl = document.getElementById("quiz-feedback-explain");
 
-    const rankBadgeEl = document.getElementById("quiz-rank-badge");
     const resultScoreEl = document.getElementById("quiz-result-score");
     const resultRankTitleEl = document.getElementById("quiz-result-rank-title");
-    const resultCommentEl = document.getElementById("quiz-result-comment");
+    const resultEmoteEl = document.getElementById("quiz-result-emote");
     const resultStatsEl = document.getElementById("quiz-result-stats");
     const reviewListEl = document.getElementById("quiz-review-list");
 
     if (!startPanel || !playPanel || !resultPanel || !startBtn) return;
 
-    const STORAGE_BEST_KEY = "nagi_quiz_best_v1";
+    const STORAGE_BEST_KEY = "nagi_quiz_best_v2";
     const OPTION_KEYS = ["A", "B", "C", "D"];
 
     const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
@@ -3700,7 +3699,7 @@
 
       quizState.answered = true;
       const isCorrect = chosenIdx === q.answerIndex;
-      if (isCorrect) quizState.score += 10;
+      if (isCorrect) quizState.score += 1;
       scoreLiveEl.textContent = `得分：${quizState.score}`;
 
       quizState.records.push({
@@ -3725,7 +3724,7 @@
       feedbackEl.classList.toggle("is-correct", isCorrect);
       feedbackEl.classList.toggle("is-wrong", !isCorrect);
       if (isCorrect) {
-        feedbackTitleEl.textContent = q.isSignature17 ? "✅ 回答正确！17 × 17 认证通过 ᵔᴗᵔ" : "✅ 回答正确！+10 分";
+        feedbackTitleEl.textContent = q.isSignature17 ? "✅ 回答正确！17 × 17 认证通过 ᵔᴗᵔ" : "✅ 回答正确！+1 分";
       } else {
         feedbackTitleEl.textContent = q.isSignature17
           ? `❌ 居然算错了 17 × 17！正确答案是 ${OPTION_KEYS[q.answerIndex]}（${q.options[q.answerIndex]}）`
@@ -3745,41 +3744,22 @@
       const sigRecord = quizState.records.find((r) => r.question.isSignature17);
       const sigOk = sigRecord ? sigRecord.isCorrect : false;
 
-      let badge = "B";
-      let title = "见习凪薯饱";
-      let comment = "还差一点火候，多刷两轮马上变强！";
+      const isNagi = !sigOk || quizState.score <= 0;
+      const title = isNagi ? "霞间凪" : "大于霞间凪";
+      const emoteSrc = isNagi
+        ? "./quiz-dum.webp"
+        : `./quiz-score-${Math.min(10, Math.max(1, quizState.score))}.webp`;
 
-      if (!sigOk) {
-        badge = quizState.score >= 80 ? "A-" : "C";
-        title = "17 × 17 失足学者";
-        comment = "别的高中题做得再好，怎么把最关键的 17 × 17 算错了啊喂！罚你抄写 17 × 17 = 289 三遍。";
-      } else if (quizState.score === 100) {
-        badge = "SSS";
-        title = "绝世凪学大师";
-        comment = "10 题全对 + 17 × 17 精准拿捏！你的心算与高中数学功底堪称满级凪力 ᵔᴗᵔ";
-      } else if (quizState.score >= 80) {
-        badge = "S";
-        title = "资深凪力强者";
-        comment = "17 × 17 稳稳拿下，高中算式功底扎实，距离满分只差一步之遥！";
-      } else if (quizState.score >= 60) {
-        badge = "A";
-        title = "合格凪薯饱";
-        comment = "守住了 17 × 17 底线，高中公式再复习一下就能冲刺 S 级啦。";
-      } else {
-        badge = "B";
-        title = "摸鱼凪薯饱";
-        comment = "虽然 17 × 17 答对了，但高中数学老师已经在背后看着你了，再来一轮挽回尊严吧！";
-      }
-
-      rankBadgeEl.textContent = badge;
       resultScoreEl.textContent = String(quizState.score);
       resultRankTitleEl.textContent = title;
-      resultCommentEl.textContent = comment;
+      if (resultEmoteEl) {
+        resultEmoteEl.src = emoteSrc;
+        resultEmoteEl.alt = isNagi ? "霞间凪" : `大于霞间凪（${quizState.score}分）`;
+      }
 
       resultStatsEl.innerHTML = [
         `<span class="quiz-stat-chip">答对：${correctCount} / 10 题</span>`,
         `<span class="quiz-stat-chip">用时：${formatClock(quizState.elapsedSec)}</span>`,
-        `<span class="quiz-stat-chip">17 × 17 必考题：${sigOk ? "通过 ✅" : "翻车 ❌"}</span>`,
       ].join("");
 
       reviewListEl.innerHTML = "";

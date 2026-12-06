@@ -3958,6 +3958,22 @@ html[data-theme="dark"] .qq-chat__input {
   color: var(--text-sub);
 }
 
+.quiz-result-emote-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 12px auto 16px;
+}
+
+.quiz-result-emote {
+  width: 148px;
+  height: 148px;
+  object-fit: contain;
+  display: block;
+  border-radius: 16px;
+  filter: drop-shadow(0 6px 14px rgba(108, 74, 174, 0.16));
+}
+
 .quiz-result-stats {
   display: flex;
   align-items: center;
