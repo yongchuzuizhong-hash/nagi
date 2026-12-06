@@ -3671,7 +3671,23 @@ html[data-theme="dark"] .qq-chat__input {
   justify-content: center;
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 24px;
+  margin-bottom: 14px;
+}
+
+.quiz-start-emote-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 4px auto 22px;
+}
+
+.quiz-start-emote {
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+  display: block;
+  border-radius: 16px;
+  filter: drop-shadow(0 6px 14px rgba(108, 74, 174, 0.16));
 }
 
 .quiz-best-pill {
