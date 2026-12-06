@@ -84,7 +84,7 @@
     siteFavicon: document.getElementById("site-favicon"),
     brandAvatar: document.getElementById("brand-avatar"),
     toast: document.getElementById("toast"),
-    // 奶家人 Grid（LAPLACE 风格）
+    // 奶蛙 Grid（LAPLACE 风格）
     nlGridTitle: document.getElementById("nl-grid-title"),
     nlGrid: document.getElementById("nl-grid"),
     nlOptExtended: document.getElementById("nl-opt-extended"),
@@ -671,7 +671,7 @@
   function initSideRail() {
     const PAGE_TITLES = {
       memes: "霞间凪烂梗库",
-      nailong: "奶家人个人喜好表 · 霞间凪烂梗库",
+      nailong: "奶蛙个人喜好表 · 霞间凪烂梗库",
       quiz: "凪力测试 · 霞间凪烂梗库",
       wenai: "凪文爱 · 霞间凪烂梗库",
     };
@@ -921,7 +921,7 @@
     });
   }
 
-  /* ==================== 奶家人 Grid（模仿 LAPLACE Grid） ==================== */
+  /* ==================== 奶蛙 Grid（模仿 LAPLACE Grid） ==================== */
   function initNailongGrid() {
     if (!els.nlGrid) return;
 
@@ -1019,8 +1019,8 @@
     function renderGrid() {
       const count = gridState.extended ? 25 : 15;
       els.nlGridTitle.textContent = gridState.extended
-        ? "奶家人个人喜好表 扩展版"
-        : "奶家人个人喜好表";
+        ? "奶蛙个人喜好表 扩展版"
+        : "奶蛙个人喜好表";
       els.nlGrid.classList.toggle("is-square", gridState.square);
       els.nlOptExtended.checked = gridState.extended;
       els.nlOptSquare.checked = gridState.square;
@@ -1394,7 +1394,7 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(
-        gridState.extended ? "奶家人个人喜好表 扩展版" : "奶家人个人喜好表",
+        gridState.extended ? "奶蛙个人喜好表 扩展版" : "奶蛙个人喜好表",
         width / 2,
         38
       );
@@ -1452,8 +1452,8 @@
         els.nlExportImg.src = pngDataUrl;
         els.btnNlDownload.href = pngDataUrl;
         els.btnNlDownload.download = gridState.extended
-          ? "奶家人个人喜好表-扩展版.png"
-          : "奶家人个人喜好表.png";
+          ? "奶蛙个人喜好表-扩展版.png"
+          : "奶蛙个人喜好表.png";
         els.nlExportModal.hidden = false;
       } catch {
         showToast("导出图片失败，请通过线上网址打开后再生成");
@@ -1764,7 +1764,7 @@
         "· 存在设定：诞生于「思念和爱」里，因为感受到大家的喜欢而存在于这个世界上。",
         "· 外观与声线：薰衣草紫长发渐染冰蓝发尾、白色蝴蝶结与侧边发卡、清透紫眸；声线温柔软糯、少女感十足。",
         "· 标志问候：「hello happiness」于是我开始爱上身边的一切 ᵔᴗᵔ",
-        "· 粉丝称呼：凪薯饱（互动时也会叫宝宝、薯饱或奶家人）。",
+        "· 粉丝称呼：凪薯饱（互动时也会叫宝宝、薯饱或奶蛙）。",
         "",
         "【核心性格与反差萌】",
         "· 温柔治愈 × 钢筋直球：声线软乎乎的、极其珍惜大家的心意，但聊天时极度真实不做作、逻辑直来直去，缺乏套路化的圆滑，被切片和社区观众亲切调侃「说话像钢筋一样硬」。",
@@ -2105,9 +2105,9 @@
           "你要是敢塞奇怪定型文，我边嗦面边面无表情全念出来公开处刑你！[奶蛙:气鼓鼓]",
         ]);
       }
-      if (/奶龙|奶蛙|奶家人/.test(t)) {
+      if (/奶龙|奶蛙/.test(t)) {
         return pick([
-          "又是奶龙！评论区和奶家人 Grid 满眼都是奶蛙，老实交代你最常用哪一张？[奶蛙:大笑]",
+          "又是奶龙！评论区和奶蛙 Grid 满眼都是奶蛙，老实交代你最常用哪一张？[奶蛙:大笑]",
           "不许在直播间偷偷刷屏！……好吧有些确实挺抽象挺好笑的。[奶蛙:无语]",
         ]);
       }

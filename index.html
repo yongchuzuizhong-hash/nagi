@@ -27,7 +27,7 @@
     rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&text=%E9%9C%9E%E9%97%B4%E5%87%AA%E7%83%82%E6%A2%97%E5%BA%93&display=swap"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261205d" />
+  <link rel="stylesheet" href="./styles.css?v=20261206a" />
 </head>
 <body>
   <div class="page-shell">
@@ -116,7 +116,7 @@
     <!-- 左侧悬浮页面切换侧栏（1:1 复刻 sbhzm / sb9on0 贴边半圆角导航轨） -->
     <aside class="side-rail" aria-label="页面切换导航">
       <button type="button" class="side-rail__btn is-active" data-page="memes">烂梗库</button>
-      <button type="button" class="side-rail__btn" data-page="nailong">奶家人 Grid</button>
+      <button type="button" class="side-rail__btn" data-page="nailong">奶蛙 Grid</button>
       <button type="button" class="side-rail__btn" data-page="quiz">凪力测试</button>
       <button type="button" class="side-rail__btn" data-page="wenai">凪文爱</button>
     </aside>
@@ -210,12 +210,12 @@
       </nav>
       </div>
 
-      <!-- ==================== 页面 2：奶家人登记系统（模仿 LAPLACE Grid） ==================== -->
+      <!-- ==================== 页面 2：奶蛙登记系统（模仿 LAPLACE Grid） ==================== -->
       <div class="page-view" id="page-nailong">
         <div class="grid-page">
           <div class="grid-page__header">
-            <h2 class="grid-page__title">奶家人 Grid</h2>
-            <p class="grid-page__desc">选择你的奶家人 😋</p>
+            <h2 class="grid-page__title">奶蛙 Grid</h2>
+            <p class="grid-page__desc">选择你的奶蛙 😋</p>
             <p class="grid-page__source">
               图库来源：
               <a class="link-btn grid-page__hub-link" href="https://naiwahub.com/zh" target="_blank" rel="noopener noreferrer">奶蛙 Hub (naiwahub.com/zh) ↗</a>
@@ -223,8 +223,8 @@
           </div>
 
           <!-- 核心磨砂卡片容器（800px 宽，5列×3行 / 扩展版 5列×5行） -->
-          <section class="laplace-card" aria-label="奶家人个人喜好表">
-            <h3 class="laplace-card__title" id="nl-grid-title">奶家人个人喜好表</h3>
+          <section class="laplace-card" aria-label="奶蛙个人喜好表">
+            <h3 class="laplace-card__title" id="nl-grid-title">奶蛙个人喜好表</h3>
 
             <div class="laplace-grid" id="nl-grid">
               <!-- 由 JS 渲染 15 格 / 25 格 -->
@@ -380,7 +380,7 @@
     </div>
   </div>
 
-  <!-- ==================== 格子选择/上传弹窗（奶家人个人喜好表） ==================== -->
+  <!-- ==================== 格子选择/上传弹窗（奶蛙个人喜好表） ==================== -->
   <div class="modal-backdrop" id="nl-cell-modal" role="dialog" aria-modal="true" aria-labelledby="nl-cell-modal-title" hidden>
     <div class="modal-card modal-card--picker">
       <div class="modal-card__header">
@@ -456,7 +456,7 @@
           </div>
         </div>
 
-        <!-- 公共底部：奶家人名字（奶蛙 Hub 导入时自动锁定） -->
+        <!-- 公共底部：奶蛙名字（奶蛙 Hub 导入时自动锁定） -->
         <div class="form-field">
           <div class="nl-label-row">
             <label for="nl-cell-name" class="form-field__label">奶龙名字</label>
@@ -467,7 +467,7 @@
             id="nl-cell-name"
             class="search-form__input nl-compact-input"
             maxlength="40"
-            placeholder="请输入奶家人名字（必填）"
+            placeholder="请输入奶蛙名字（必填）"
             required
           />
         </div>
@@ -497,11 +497,11 @@
       </div>
 
       <div class="nl-export-preview">
-        <img id="nl-export-img" alt="奶家人个人喜好表输出图片" />
+        <img id="nl-export-img" alt="奶蛙个人喜好表输出图片" />
       </div>
 
       <div class="nl-export-footer">
-        <a id="btn-nl-download" class="btn-upload" download="奶家人个人喜好表.png" href="#">下载上述图片</a>
+        <a id="btn-nl-download" class="btn-upload" download="奶蛙个人喜好表.png" href="#">下载上述图片</a>
         <p class="nl-export-tip">在微博、微信、QQ 等应用中，可长按上方图片保存</p>
       </div>
     </div>
@@ -591,6 +591,6 @@
   <!-- 轻提示 Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./app.js?v=20261205e"></script>
+  <script src="./app.js?v=20261206a"></script>
 </body>
 </html>
