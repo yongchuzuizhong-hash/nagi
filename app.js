@@ -2989,6 +2989,887 @@
     });
   }
 
+  /* ==================== 凪力测试（高中数学算式 10 题 + 必含 17×17） ==================== */
+  function initNagiQuiz() {
+    const startPanel = document.getElementById("quiz-start-panel");
+    const playPanel = document.getElementById("quiz-play-panel");
+    const resultPanel = document.getElementById("quiz-result-panel");
+    const bestPill = document.getElementById("quiz-best-pill");
+    const startBtn = document.getElementById("btn-quiz-start");
+    const retryBtn = document.getElementById("btn-quiz-retry");
+    const abortBtn = document.getElementById("btn-quiz-abort");
+    const nextBtn = document.getElementById("btn-quiz-next");
+
+    const stepTextEl = document.getElementById("quiz-step-text");
+    const categoryTagEl = document.getElementById("quiz-category-tag");
+    const scoreLiveEl = document.getElementById("quiz-score-live");
+    const timerLiveEl = document.getElementById("quiz-timer-live");
+    const progressFillEl = document.getElementById("quiz-progress-fill");
+    const promptEl = document.getElementById("quiz-question-prompt");
+    const exprEl = document.getElementById("quiz-question-expr");
+    const optionsEl = document.getElementById("quiz-options");
+    const feedbackEl = document.getElementById("quiz-feedback");
+    const feedbackTitleEl = document.getElementById("quiz-feedback-title");
+    const feedbackExplainEl = document.getElementById("quiz-feedback-explain");
+
+    const rankBadgeEl = document.getElementById("quiz-rank-badge");
+    const resultScoreEl = document.getElementById("quiz-result-score");
+    const resultRankTitleEl = document.getElementById("quiz-result-rank-title");
+    const resultCommentEl = document.getElementById("quiz-result-comment");
+    const resultStatsEl = document.getElementById("quiz-result-stats");
+    const reviewListEl = document.getElementById("quiz-review-list");
+
+    if (!startPanel || !playPanel || !resultPanel || !startBtn) return;
+
+    const STORAGE_BEST_KEY = "nagi_quiz_best_v1";
+    const OPTION_KEYS = ["A", "B", "C", "D"];
+
+    const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    function shuffle(arr) {
+      const list = arr.slice();
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      return list;
+    }
+
+    function fact(n) {
+      let r = 1;
+      for (let i = 2; i <= n; i++) r *= i;
+      return r;
+    }
+
+    function comb(n, k) {
+      return Math.round(fact(n) / (fact(k) * fact(n - k)));
+    }
+
+    function perm(n, k) {
+      return Math.round(fact(n) / fact(n - k));
+    }
+
+    function buildOptions(correctStr, distractors) {
+      const unique = [String(correctStr)];
+      for (const d of distractors) {
+        const s = String(d);
+        if (!unique.includes(s)) unique.push(s);
+        if (unique.length === 4) break;
+      }
+      const baseNum = Number(correctStr);
+      let step = 1;
+      while (unique.length < 4) {
+        const fallback = Number.isFinite(baseNum) ? String(baseNum + step) : `${correctStr} + ${step}`;
+        if (!unique.includes(fallback)) unique.push(fallback);
+        step = step > 0 ? -step : -step + 1;
+      }
+      const shuffled = shuffle(unique);
+      return {
+        options: shuffled,
+        answerIndex: shuffled.indexOf(String(correctStr)),
+      };
+    }
+
+    function buildNumericOptions(correctVal, preferredOffsets = [-2, -1, 1, 2, 3, -3, 4, -4, 10, -10]) {
+      const pool = shuffle(preferredOffsets).map((off) => String(correctVal + off));
+      return buildOptions(String(correctVal), pool);
+    }
+
+    // 必考题：每轮测试必然包含 17 × 17
+    function gen17x17Question() {
+      const roll = Math.random();
+      if (roll < 0.65) {
+        const { options, answerIndex } = buildOptions(
+          "289",
+          shuffle(["279", "299", "287", "389", "269", "249", "291"])
+        );
+        return {
+          category: "基础代数",
+          prompt: "计算下列算式的值：",
+          exprHtml: "17 × 17 = ?",
+          exprText: "17 × 17 = ?",
+          options,
+          answerIndex,
+          explain: "17 × 17 = (10 + 7)² = 100 + 140 + 49 = 289。",
+          isSignature17: true,
+        };
+      }
+      if (roll < 0.85) {
+        const variants = [
+          {
+            exprHtml: "17 × 17 − 89 = ?",
+            exprText: "17 × 17 − 89 = ?",
+            ans: 200,
+            distractors: ["190", "210", "208", "180", "290"],
+            explain: "17 × 17 = 289，289 − 89 = 200。",
+          },
+          {
+            exprHtml: "17 × 17 + 11 = ?",
+            exprText: "17 × 17 + 11 = ?",
+            ans: 300,
+            distractors: ["290", "310", "298", "320", "280"],
+            explain: "17 × 17 = 289，289 + 11 = 300。",
+          },
+        ];
+        const v = pick(variants);
+        const { options, answerIndex } = buildOptions(String(v.ans), shuffle(v.distractors));
+        return {
+          category: "实数运算",
+          prompt: "计算下列算式的值：",
+          exprHtml: v.exprHtml,
+          exprText: v.exprText,
+          options,
+          answerIndex,
+          explain: v.explain,
+          isSignature17: true,
+        };
+      }
+      const variants = [
+        {
+          exprHtml: "17 × 17 − log<sub>2</sub> 256 = ?",
+          exprText: "17 × 17 − log₂ 256 = ?",
+          ans: 281,
+          distractors: ["271", "291", "273", "283", "279"],
+          explain: "17 × 17 = 289，log₂ 256 = 8，所以 289 − 8 = 281。",
+        },
+        {
+          exprHtml: "17 × 17 + 2<sup>3</sup> = ?",
+          exprText: "17 × 17 + 2³ = ?",
+          ans: 297,
+          distractors: ["287", "307", "295", "299", "277"],
+          explain: "17 × 17 = 289，2³ = 8，所以 289 + 8 = 297。",
+        },
+      ];
+      const v = pick(variants);
+      const { options, answerIndex } = buildOptions(String(v.ans), shuffle(v.distractors));
+      return {
+        category: "综合运算",
+        prompt: "计算下列算式的值：",
+        exprHtml: v.exprHtml,
+        exprText: v.exprText,
+        options,
+        answerIndex,
+        explain: v.explain,
+        isSignature17: true,
+      };
+    }
+
+    // 1. 对数运算
+    function genLogQuestion() {
+      const mode = randInt(1, 3);
+      if (mode === 1) {
+        const a = randInt(2, 5);
+        const b = randInt(2, 4);
+        const valA = Math.pow(2, a);
+        const valB = Math.pow(3, b);
+        const ans = a + b;
+        const { options, answerIndex } = buildNumericOptions(ans, [-2, -1, 1, 2, 3, -3]);
+        return {
+          category: "对数运算",
+          prompt: "计算下列对数算式的值：",
+          exprHtml: `log<sub>2</sub> ${valA} + log<sub>3</sub> ${valB} = ?`,
+          exprText: `log₂ ${valA} + log₃ ${valB} = ?`,
+          options,
+          answerIndex,
+          explain: `log₂ ${valA} = ${a}，log₃ ${valB} = ${b}，相加得 ${ans}。`,
+        };
+      }
+      if (mode === 2) {
+        const k = randInt(2, 5);
+        const m = Math.pow(2, k);
+        const { options, answerIndex } = buildNumericOptions(k, [-1, 1, 2, 3, -2]);
+        return {
+          category: "对数换底",
+          prompt: "利用换底公式计算：",
+          exprHtml: `log<sub>2</sub> 3 · log<sub>3</sub> ${m} = ?`,
+          exprText: `log₂ 3 · log₃ ${m} = ?`,
+          options,
+          answerIndex,
+          explain: `由换底公式得 log₂ 3 · log₃ ${m} = log₂ ${m} = ${k}。`,
+        };
+      }
+      const a = randInt(2, 6);
+      const b = randInt(1, 4);
+      const ans = a + b;
+      const { options, answerIndex } = buildNumericOptions(ans, [-2, -1, 1, 2, 3]);
+      return {
+        category: "对数运算",
+        prompt: "计算下列算式的值：",
+        exprHtml: `ln(e<sup>${a}</sup>) + lg(10<sup>${b}</sup>) = ?`,
+        exprText: `ln(e^${a}) + lg(10^${b}) = ?`,
+        options,
+        answerIndex,
+        explain: `ln(e^${a}) = ${a}，lg(10^${b}) = ${b}，原式 = ${a} + ${b} = ${ans}。`,
+      };
+    }
+
+    // 2. 指数与分数指数幂
+    function genExpQuestion() {
+      const mode = randInt(1, 2);
+      if (mode === 1) {
+        const presets = [
+          { html: "8<sup>2/3</sup> + 16<sup>3/4</sup> = ?", text: "8^(2/3) + 16^(3/4) = ?", ans: 12, exp: "8^(2/3) = 4，16^(3/4) = 8，4 + 8 = 12。" },
+          { html: "27<sup>2/3</sup> + 4<sup>3/2</sup> = ?", text: "27^(2/3) + 4^(3/2) = ?", ans: 17, exp: "27^(2/3) = 9，4^(3/2) = 8，9 + 8 = 17。" },
+          { html: "25<sup>3/2</sup> − 8<sup>4/3</sup> = ?", text: "25^(3/2) − 8^(4/3) = ?", ans: 109, exp: "25^(3/2) = 125，8^(4/3) = 16，125 − 16 = 109。" },
+          { html: "16<sup>3/4</sup> + 27<sup>1/3</sup> − 5<sup>0</sup> = ?", text: "16^(3/4) + 27^(1/3) − 5^0 = ?", ans: 10, exp: "8 + 3 − 1 = 10。" },
+          { html: "9<sup>3/2</sup> − 8<sup>2/3</sup> = ?", text: "9^(3/2) − 8^(2/3) = ?", ans: 23, exp: "9^(3/2) = 27，8^(2/3) = 4，27 − 4 = 23。" },
+        ];
+        const p = pick(presets);
+        const { options, answerIndex } = buildNumericOptions(p.ans, [-4, -2, -1, 1, 2, 4, 6]);
+        return {
+          category: "指数运算",
+          prompt: "计算下列分数指数幂算式的值：",
+          exprHtml: p.html,
+          exprText: p.text,
+          options,
+          answerIndex,
+          explain: p.exp,
+        };
+      }
+      const a = randInt(2, 4);
+      const b = randInt(2, 3);
+      const c = randInt(1, 2);
+      const pow = a + 2 * b - 3 * c;
+      const ans = Math.pow(2, pow);
+      const { options, answerIndex } = buildOptions(
+        String(ans),
+        shuffle([String(ans * 2), String(Math.max(1, Math.floor(ans / 2))), String(ans * 4), String(ans + 2), String(ans + 4)])
+      );
+      return {
+        category: "指数运算",
+        prompt: "计算下列幂运算的值：",
+        exprHtml: `2<sup>${a}</sup> × 4<sup>${b}</sup> ÷ 8<sup>${c}</sup> = ?`,
+        exprText: `2^${a} × 4^${b} ÷ 8^${c} = ?`,
+        options,
+        answerIndex,
+        explain: `化为同底数 2：2^(${a} + 2×${b} − 3×${c}) = 2^${pow} = ${ans}。`,
+      };
+    }
+
+    // 3. 三角函数特殊角与恒等变换
+    function genTrigQuestion() {
+      const bank = [
+        {
+          html: "2 sin 15° cos 15° = ?",
+          text: "2 sin 15° cos 15° = ?",
+          ans: "1/2",
+          distractors: ["√2/2", "√3/2", "1", "1/4"],
+          exp: "由二倍角公式：2 sin 15° cos 15° = sin 30° = 1/2。",
+        },
+        {
+          html: "cos<sup>2</sup> 15° − sin<sup>2</sup> 15° = ?",
+          text: "cos² 15° − sin² 15° = ?",
+          ans: "√3/2",
+          distractors: ["1/2", "√2/2", "1", "−√3/2"],
+          exp: "由余弦二倍角公式：cos² 15° − sin² 15° = cos 30° = √3/2。",
+        },
+        {
+          html: "tan 45° + 2 sin<sup>2</sup> 60° = ?",
+          text: "tan 45° + 2 sin² 60° = ?",
+          ans: "5/2",
+          distractors: ["2", "3/2", "7/2", "3"],
+          exp: "tan 45° = 1，sin 60° = √3/2，故 1 + 2 × (3/4) = 5/2。",
+        },
+        {
+          html: "cos 120° + sin 150° = ?",
+          text: "cos 120° + sin 150° = ?",
+          ans: "0",
+          distractors: ["1", "−1", "1/2", "√3/2"],
+          exp: "cos 120° = −1/2，sin 150° = 1/2，相加得 0。",
+        },
+        {
+          html: "sin(π/6) · cos(π/3) + cos(π/6) · sin(π/3) = ?",
+          text: "sin(π/6)cos(π/3) + cos(π/6)sin(π/3) = ?",
+          ans: "1",
+          distractors: ["1/2", "√3/2", "0", "√2/2"],
+          exp: "由两角和正弦公式：原式 = sin(π/6 + π/3) = sin(π/2) = 1。",
+        },
+        {
+          html: "tan 60° · sin 60° = ?",
+          text: "tan 60° · sin 60° = ?",
+          ans: "3/2",
+          distractors: ["√3/2", "3", "1/2", "√3"],
+          exp: "tan 60° = √3，sin 60° = √3/2，相乘得 3/2。",
+        },
+        {
+          html: "2 cos<sup>2</sup>(π/8) − 1 = ?",
+          text: "2 cos²(π/8) − 1 = ?",
+          ans: "√2/2",
+          distractors: ["1/2", "√3/2", "1", "−√2/2"],
+          exp: "由二倍角公式：2 cos²(π/8) − 1 = cos(π/4) = √2/2。",
+        },
+        {
+          html: "sin<sup>2</sup> 30° + cos<sup>2</sup> 30° + tan 45° = ?",
+          text: "sin² 30° + cos² 30° + tan 45° = ?",
+          ans: "2",
+          distractors: ["1", "3/2", "5/2", "3"],
+          exp: "sin² 30° + cos² 30° = 1，tan 45° = 1，相加得 2。",
+        },
+      ];
+      const q = pick(bank);
+      const { options, answerIndex } = buildOptions(q.ans, shuffle(q.distractors));
+      return {
+        category: "三角函数",
+        prompt: "计算下列三角算式的值：",
+        exprHtml: q.html,
+        exprText: q.text,
+        options,
+        answerIndex,
+        explain: q.exp,
+      };
+    }
+
+    // 4. 排列组合与阶乘
+    function genCombQuestion() {
+      const mode = randInt(1, 3);
+      if (mode === 1) {
+        const n = randInt(5, 8);
+        const k = randInt(2, 3);
+        const ans = comb(n, k);
+        const { options, answerIndex } = buildNumericOptions(ans, [-6, -4, -2, 2, 4, 6, 10]);
+        return {
+          category: "排列组合",
+          prompt: "计算组合数的值：",
+          exprHtml: `C<sub>${n}</sub><sup>${k}</sup> = ?`,
+          exprText: `C(${n}, ${k}) = ?`,
+          options,
+          answerIndex,
+          explain: `C(${n}, ${k}) = ${n}! / (${k}! × ${n - k}!) = ${ans}。`,
+        };
+      }
+      if (mode === 2) {
+        const n = randInt(4, 6);
+        const k = randInt(2, 3);
+        const ans = perm(n, k);
+        const { options, answerIndex } = buildNumericOptions(ans, [-12, -6, -4, 4, 6, 12, 20]);
+        return {
+          category: "排列组合",
+          prompt: "计算排列数的值：",
+          exprHtml: `A<sub>${n}</sub><sup>${k}</sup> = ?`,
+          exprText: `A(${n}, ${k}) = ?`,
+          options,
+          answerIndex,
+          explain: `A(${n}, ${k}) = ${n}! / ${n - k}! = ${ans}。`,
+        };
+      }
+      const n = randInt(5, 7);
+      const ans = n * (n - 1);
+      const { options, answerIndex } = buildNumericOptions(ans, [-6, -4, -2, 2, 4, 6, 10]);
+      return {
+        category: "阶乘运算",
+        prompt: "计算下列阶乘比值：",
+        exprHtml: `${n}! ÷ ${n - 2}! = ?`,
+        exprText: `${n}! ÷ ${n - 2}! = ?`,
+        options,
+        answerIndex,
+        explain: `${n}! ÷ ${n - 2}! = ${n} × ${n - 1} = ${ans}。`,
+      };
+    }
+
+    // 5. 复数模长与运算
+    function genComplexQuestion() {
+      const mode = randInt(1, 3);
+      if (mode === 1) {
+        const triples = [
+          [3, 4, 5],
+          [5, 12, 13],
+          [6, 8, 10],
+          [8, 15, 17],
+          [7, 24, 25],
+        ];
+        const [a, b, c] = pick(triples);
+        const sign = Math.random() < 0.5 ? "+" : "−";
+        const { options, answerIndex } = buildNumericOptions(c, [-2, -1, 1, 2, 3, 4]);
+        return {
+          category: "复数运算",
+          prompt: "求复数的模（已知 i 为虚数单位）：",
+          exprHtml: `|${a} ${sign} ${b}i| = ?`,
+          exprText: `|${a} ${sign} ${b}i| = ?`,
+          options,
+          answerIndex,
+          explain: `|${a} ${sign} ${b}i| = √(${a}² + ${b}²) = √${a * a + b * b} = ${c}。`,
+        };
+      }
+      if (mode === 2) {
+        const a = randInt(2, 5);
+        const b = randInt(1, 4);
+        const ans = a * a + b * b;
+        const { options, answerIndex } = buildNumericOptions(ans, [-(2 * b * b), -2, -1, 1, 2, 4]);
+        return {
+          category: "复数运算",
+          prompt: "计算共轭复数之积（i 为虚数单位）：",
+          exprHtml: `(${a} + ${b}i)(${a} − ${b}i) = ?`,
+          exprText: `(${a} + ${b}i)(${a} − ${b}i) = ?`,
+          options,
+          answerIndex,
+          explain: `(${a} + ${b}i)(${a} − ${b}i) = ${a}² − (${b}i)² = ${a * a} + ${b * b} = ${ans}。`,
+        };
+      }
+      const n = pick([2024, 2025, 2026, 2027]);
+      const rem = n % 4;
+      const map = { 0: "1", 1: "i", 2: "−1", 3: "−i" };
+      const ans = map[rem];
+      const { options, answerIndex } = buildOptions(ans, ["1", "−1", "i", "−i"]);
+      return {
+        category: "复数幂次",
+        prompt: "已知 i 为虚数单位，计算：",
+        exprHtml: `i<sup>${n}</sup> = ?`,
+        exprText: `i^${n} = ?`,
+        options,
+        answerIndex,
+        explain: `${n} ÷ 4 余 ${rem}，所以 i^${n} = i^${rem} = ${ans}。`,
+      };
+    }
+
+    // 6. 平面向量数量积
+    function genVectorQuestion() {
+      const x1 = randInt(-4, 6);
+      const y1 = randInt(-4, 6);
+      const x2 = randInt(-4, 6);
+      const y2 = randInt(-4, 6);
+      const ans = x1 * x2 + y1 * y2;
+      const { options, answerIndex } = buildNumericOptions(ans, [-4, -2, -1, 1, 2, 4, 6]);
+      return {
+        category: "平面向量",
+        prompt: "已知平面向量坐标，求数量积：",
+        exprHtml: `<span class="quiz-vec">a</span> = (${x1}, ${y1})，<span class="quiz-vec">b</span> = (${x2}, ${y2})，则 <span class="quiz-vec">a</span> · <span class="quiz-vec">b</span> = ?`,
+        exprText: `a = (${x1}, ${y1}), b = (${x2}, ${y2}), 求 a · b`,
+        options,
+        answerIndex,
+        explain: `a · b = (${x1})×(${x2}) + (${y1})×(${y2}) = ${x1 * x2} + (${y1 * y2}) = ${ans}。`,
+      };
+    }
+
+    // 7. 数列求和
+    function genSequenceQuestion() {
+      const mode = randInt(1, 2);
+      if (mode === 1) {
+        const a1 = randInt(1, 5);
+        const d = randInt(2, 4);
+        const n = randInt(5, 8);
+        const ans = (n * (2 * a1 + (n - 1) * d)) / 2;
+        const { options, answerIndex } = buildNumericOptions(ans, [-8, -4, -2, 2, 4, 8, 12]);
+        return {
+          category: "等差数列",
+          prompt: "求等差数列前 n 项和：",
+          exprHtml: `等差数列 {a<sub>n</sub>} 中 a<sub>1</sub> = ${a1}，d = ${d}，求 S<sub>${n}</sub> = ?`,
+          exprText: `等差数列 a₁=${a1}, d=${d}, 求 S_${n}`,
+          options,
+          answerIndex,
+          explain: `S_${n} = ${n}×${a1} + ${n}×${n - 1}×${d}÷2 = ${ans}。`,
+        };
+      }
+      const a1 = randInt(1, 3);
+      const q = pick([2, 3]);
+      const n = q === 2 ? randInt(4, 6) : randInt(3, 4);
+      const ans = (a1 * (Math.pow(q, n) - 1)) / (q - 1);
+      const { options, answerIndex } = buildNumericOptions(ans, [-6, -3, -1, 1, 3, 6, 9]);
+      return {
+        category: "等比数列",
+        prompt: "求等比数列前 n 项和：",
+        exprHtml: `等比数列 {a<sub>n</sub>} 中 a<sub>1</sub> = ${a1}，q = ${q}，求 S<sub>${n}</sub> = ?`,
+        exprText: `等比数列 a₁=${a1}, q=${q}, 求 S_${n}`,
+        options,
+        answerIndex,
+        explain: `S_${n} = ${a1} × (${q}^${n} − 1) / (${q} − 1) = ${ans}。`,
+      };
+    }
+
+    // 8. 导数求值
+    function genDerivQuestion() {
+      const a = randInt(1, 3);
+      const b = randInt(1, 5);
+      const c = randInt(1, 6);
+      const x0 = randInt(1, 3);
+      const ans = 3 * a * x0 * x0 + 2 * b * x0 + c;
+      const aTerm = a === 1 ? "x<sup>3</sup>" : `${a}x<sup>3</sup>`;
+      const { options, answerIndex } = buildNumericOptions(ans, [-6, -4, -2, 2, 4, 6, 8]);
+      return {
+        category: "导数计算",
+        prompt: "求函数在指定点处的导数值：",
+        exprHtml: `已知 f(x) = ${aTerm} + ${b}x<sup>2</sup> + ${c}x，则 f'(${x0}) = ?`,
+        exprText: `f(x) = ${a}x³ + ${b}x² + ${c}x，求 f'(${x0})`,
+        options,
+        answerIndex,
+        explain: `f'(x) = ${3 * a}x² + ${2 * b}x + ${c}，代入 x = ${x0} 得 ${ans}。`,
+      };
+    }
+
+    // 9. 定积分计算
+    function genIntegralQuestion() {
+      const mode = randInt(1, 2);
+      if (mode === 1) {
+        const b = randInt(2, 5);
+        const c = randInt(1, 4);
+        const ans = b * b + c * b;
+        const { options, answerIndex } = buildNumericOptions(ans, [-4, -2, -1, 1, 2, 4, 6]);
+        return {
+          category: "定积分",
+          prompt: "计算下列定积分的值：",
+          exprHtml: `∫<sub>0</sub><sup>${b}</sup> (2x + ${c}) dx = ?`,
+          exprText: `∫[0→${b}] (2x + ${c}) dx = ?`,
+          options,
+          answerIndex,
+          explain: `原函数为 x² + ${c}x，代入上限 ${b} 减下限 0 得 ${b}² + ${c}×${b} = ${ans}。`,
+        };
+      }
+      const a = randInt(2, 4);
+      const ans = a * a * a;
+      const { options, answerIndex } = buildNumericOptions(ans, [-6, -4, -2, 2, 4, 6, 8]);
+      return {
+        category: "定积分",
+        prompt: "计算下列定积分的值：",
+        exprHtml: `∫<sub>0</sub><sup>${a}</sup> 3x<sup>2</sup> dx = ?`,
+        exprText: `∫[0→${a}] 3x² dx = ?`,
+        options,
+        answerIndex,
+        explain: `原函数为 x³，代入上限 ${a} 减下限 0 得 ${a}³ = ${ans}。`,
+      };
+    }
+
+    // 10. 一元二次方程韦达定理
+    function genVietaQuestion() {
+      const r1 = randInt(1, 5);
+      const r2 = randInt(2, 6);
+      const s = r1 + r2;
+      const p = r1 * r2;
+      const ans = r1 * r1 + r2 * r2;
+      const { options, answerIndex } = buildNumericOptions(ans, [-6, -4, -2, 2, 4, 6, 2 * p]);
+      return {
+        category: "韦达定理",
+        prompt: "已知方程两实根为 x₁、x₂，求下列算式的值：",
+        exprHtml: `x<sup>2</sup> − ${s}x + ${p} = 0，则 x<sub>1</sub><sup>2</sup> + x<sub>2</sub><sup>2</sup> = ?`,
+        exprText: `x² − ${s}x + ${p} = 0，求 x₁² + x₂²`,
+        options,
+        answerIndex,
+        explain: `x₁ + x₂ = ${s}，x₁x₂ = ${p}，故 x₁² + x₂² = (x₁+x₂)² − 2x₁x₂ = ${s * s} − ${2 * p} = ${ans}。`,
+      };
+    }
+
+    // 11. 二项式定理系数
+    function genBinomialQuestion() {
+      const n = randInt(4, 6);
+      const k = randInt(1, 2);
+      const a = randInt(2, 3);
+      const ans = comb(n, k) * Math.pow(a, k);
+      const { options, answerIndex } = buildNumericOptions(ans, [-12, -6, -4, 4, 6, 12, 16]);
+      return {
+        category: "二项式定理",
+        prompt: "求二项式展开式中指定项的系数：",
+        exprHtml: `(x + ${a})<sup>${n}</sup> 展开式中 x<sup>${n - k}</sup> 项的系数为 ?`,
+        exprText: `(x + ${a})^${n} 展开式中 x^${n - k} 项的系数`,
+        options,
+        answerIndex,
+        explain: `系数为 C(${n}, ${k}) × ${a}^${k} = ${comb(n, k)} × ${Math.pow(a, k)} = ${ans}。`,
+      };
+    }
+
+    function generateTenQuestions() {
+      const generators = shuffle([
+        genLogQuestion,
+        genExpQuestion,
+        genTrigQuestion,
+        genCombQuestion,
+        genComplexQuestion,
+        genVectorQuestion,
+        genSequenceQuestion,
+        genDerivQuestion,
+        genIntegralQuestion,
+        genVietaQuestion,
+        genBinomialQuestion,
+      ]);
+      const others = [];
+      const seenExpr = new Set();
+      let cursor = 0;
+      while (others.length < 9) {
+        const gen = generators[cursor % generators.length];
+        cursor++;
+        const q = gen();
+        if (seenExpr.has(q.exprText)) continue;
+        seenExpr.add(q.exprText);
+        others.push(q);
+      }
+      const sig = gen17x17Question();
+      const insertPos = randInt(0, 9);
+      others.splice(insertPos, 0, sig);
+      return others;
+    }
+
+    const quizState = {
+      status: "idle", // idle | playing | result
+      questions: [],
+      index: 0,
+      score: 0,
+      answered: false,
+      records: [],
+      startedAt: 0,
+      elapsedSec: 0,
+      timerId: null,
+    };
+
+    function formatClock(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function loadBest() {
+      try {
+        const raw = localStorage.getItem(STORAGE_BEST_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveBest(score, elapsedSec) {
+      try {
+        const prev = loadBest();
+        const plays = (prev?.plays || 0) + 1;
+        const bestScore = prev ? Math.max(prev.bestScore || 0, score) : score;
+        const bestTime =
+          prev && prev.bestScore > score
+            ? prev.bestTime
+            : prev && prev.bestScore === score
+              ? Math.min(prev.bestTime || elapsedSec, elapsedSec)
+              : elapsedSec;
+        localStorage.setItem(STORAGE_BEST_KEY, JSON.stringify({ bestScore, bestTime, plays }));
+      } catch {
+        // 忽略
+      }
+    }
+
+    function renderBestPill() {
+      if (!bestPill) return;
+      const best = loadBest();
+      if (!best) {
+        bestPill.hidden = true;
+        return;
+      }
+      bestPill.textContent = `历史最高：${best.bestScore} 分 · 已测 ${best.plays} 次`;
+      bestPill.hidden = false;
+    }
+
+    function stopTimer() {
+      if (quizState.timerId) {
+        clearInterval(quizState.timerId);
+        quizState.timerId = null;
+      }
+    }
+
+    function showPanel(mode) {
+      startPanel.hidden = mode !== "idle";
+      playPanel.hidden = mode !== "playing";
+      resultPanel.hidden = mode !== "result";
+      quizState.status = mode;
+    }
+
+    function renderQuestion() {
+      const q = quizState.questions[quizState.index];
+      if (!q) return;
+      quizState.answered = false;
+
+      stepTextEl.textContent = `第 ${quizState.index + 1} / ${quizState.questions.length} 题`;
+      categoryTagEl.textContent = q.category;
+      scoreLiveEl.textContent = `得分：${quizState.score}`;
+      progressFillEl.style.width = `${((quizState.index + 1) / quizState.questions.length) * 100}%`;
+      promptEl.textContent = q.prompt;
+      exprEl.innerHTML = q.exprHtml;
+
+      feedbackEl.hidden = true;
+      feedbackEl.classList.remove("is-correct", "is-wrong");
+      nextBtn.disabled = true;
+      nextBtn.textContent = quizState.index === quizState.questions.length - 1 ? "查看凪力报告" : "下一题";
+
+      optionsEl.innerHTML = "";
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "quiz-option-btn";
+        btn.dataset.index = String(idx);
+        btn.innerHTML = `<span class="quiz-option-key">${OPTION_KEYS[idx]}</span><span class="quiz-option-val">${escapeHtml(optText)}</span>`;
+        btn.addEventListener("click", () => selectOption(idx));
+        optionsEl.appendChild(btn);
+      });
+    }
+
+    function selectOption(chosenIdx) {
+      if (quizState.status !== "playing" || quizState.answered) return;
+      const q = quizState.questions[quizState.index];
+      if (!q) return;
+
+      quizState.answered = true;
+      const isCorrect = chosenIdx === q.answerIndex;
+      if (isCorrect) quizState.score += 10;
+      scoreLiveEl.textContent = `得分：${quizState.score}`;
+
+      quizState.records.push({
+        question: q,
+        chosenIdx,
+        isCorrect,
+      });
+
+      const buttons = optionsEl.querySelectorAll(".quiz-option-btn");
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        if (idx === q.answerIndex) {
+          btn.classList.add("is-correct");
+        } else if (idx === chosenIdx && !isCorrect) {
+          btn.classList.add("is-wrong");
+        } else {
+          btn.classList.add("is-dim");
+        }
+      });
+
+      feedbackEl.hidden = false;
+      feedbackEl.classList.toggle("is-correct", isCorrect);
+      feedbackEl.classList.toggle("is-wrong", !isCorrect);
+      if (isCorrect) {
+        feedbackTitleEl.textContent = q.isSignature17 ? "✅ 回答正确！17 × 17 认证通过 ᵔᴗᵔ" : "✅ 回答正确！+10 分";
+      } else {
+        feedbackTitleEl.textContent = q.isSignature17
+          ? `❌ 居然算错了 17 × 17！正确答案是 ${OPTION_KEYS[q.answerIndex]}（${q.options[q.answerIndex]}）`
+          : `❌ 回答错误，正确答案是 ${OPTION_KEYS[q.answerIndex]}（${q.options[q.answerIndex]}）`;
+      }
+      feedbackExplainEl.textContent = `解析：${q.explain}`;
+      nextBtn.disabled = false;
+    }
+
+    function finishQuiz() {
+      stopTimer();
+      quizState.elapsedSec = Math.max(1, Math.round((Date.now() - quizState.startedAt) / 1000));
+      saveBest(quizState.score, quizState.elapsedSec);
+      renderBestPill();
+
+      const correctCount = quizState.records.filter((r) => r.isCorrect).length;
+      const sigRecord = quizState.records.find((r) => r.question.isSignature17);
+      const sigOk = sigRecord ? sigRecord.isCorrect : false;
+
+      let badge = "B";
+      let title = "见习凪薯饱";
+      let comment = "还差一点火候，多刷两轮马上变强！";
+
+      if (!sigOk) {
+        badge = quizState.score >= 80 ? "A-" : "C";
+        title = "17 × 17 失足学者";
+        comment = "别的高中题做得再好，怎么把最关键的 17 × 17 算错了啊喂！罚你抄写 17 × 17 = 289 三遍。";
+      } else if (quizState.score === 100) {
+        badge = "SSS";
+        title = "绝世凪学大师";
+        comment = "10 题全对 + 17 × 17 精准拿捏！你的心算与高中数学功底堪称满级凪力 ᵔᴗᵔ";
+      } else if (quizState.score >= 80) {
+        badge = "S";
+        title = "资深凪力强者";
+        comment = "17 × 17 稳稳拿下，高中算式功底扎实，距离满分只差一步之遥！";
+      } else if (quizState.score >= 60) {
+        badge = "A";
+        title = "合格凪薯饱";
+        comment = "守住了 17 × 17 底线，高中公式再复习一下就能冲刺 S 级啦。";
+      } else {
+        badge = "B";
+        title = "摸鱼凪薯饱";
+        comment = "虽然 17 × 17 答对了，但高中数学老师已经在背后看着你了，再来一轮挽回尊严吧！";
+      }
+
+      rankBadgeEl.textContent = badge;
+      resultScoreEl.textContent = String(quizState.score);
+      resultRankTitleEl.textContent = title;
+      resultCommentEl.textContent = comment;
+
+      resultStatsEl.innerHTML = [
+        `<span class="quiz-stat-chip">答对：${correctCount} / 10 题</span>`,
+        `<span class="quiz-stat-chip">用时：${formatClock(quizState.elapsedSec)}</span>`,
+        `<span class="quiz-stat-chip">17 × 17 必考题：${sigOk ? "通过 ✅" : "翻车 ❌"}</span>`,
+      ].join("");
+
+      reviewListEl.innerHTML = "";
+      quizState.records.forEach((rec, i) => {
+        const q = rec.question;
+        const li = document.createElement("li");
+        li.className = `quiz-review-item${rec.isCorrect ? "" : " is-wrong"}`;
+        const chosenStr = `${OPTION_KEYS[rec.chosenIdx]}. ${q.options[rec.chosenIdx]}`;
+        const ansStr = `${OPTION_KEYS[q.answerIndex]}. ${q.options[q.answerIndex]}`;
+        li.innerHTML = `
+          <div class="quiz-review-item__top">
+            <div class="quiz-review-item__expr">${i + 1}. ${q.exprHtml}</div>
+            <span class="quiz-review-item__status ${rec.isCorrect ? "is-ok" : "is-no"}">${rec.isCorrect ? "正确" : "错误"}</span>
+          </div>
+          <div class="quiz-review-item__meta">
+            你的选择：${escapeHtml(chosenStr)}${rec.isCorrect ? "" : `　|　正确答案：${escapeHtml(ansStr)}`}<br />
+            解析：${escapeHtml(q.explain)}
+          </div>
+        `;
+        reviewListEl.appendChild(li);
+      });
+
+      showPanel("result");
+    }
+
+    function startNewQuiz() {
+      stopTimer();
+      quizState.questions = generateTenQuestions();
+      quizState.index = 0;
+      quizState.score = 0;
+      quizState.answered = false;
+      quizState.records = [];
+      quizState.startedAt = Date.now();
+      quizState.elapsedSec = 0;
+      timerLiveEl.textContent = "00:00";
+
+      showPanel("playing");
+      renderQuestion();
+
+      quizState.timerId = window.setInterval(() => {
+        if (quizState.status !== "playing") return;
+        const sec = Math.floor((Date.now() - quizState.startedAt) / 1000);
+        timerLiveEl.textContent = formatClock(sec);
+      }, 500);
+    }
+
+    startBtn.addEventListener("click", startNewQuiz);
+    if (retryBtn) retryBtn.addEventListener("click", startNewQuiz);
+    if (abortBtn) {
+      abortBtn.addEventListener("click", () => {
+        startNewQuiz();
+        showToast("已重新随机抽取 10 道新题 🎲");
+      });
+    }
+
+    if (nextBtn) {
+      nextBtn.addEventListener("click", () => {
+        if (!quizState.answered) return;
+        if (quizState.index < quizState.questions.length - 1) {
+          quizState.index += 1;
+          renderQuestion();
+        } else {
+          finishQuiz();
+        }
+      });
+    }
+
+    // 键盘快捷键支持（仅在凪力测试页面激活且正在答题时生效）
+    document.addEventListener("keydown", (e) => {
+      const quizPage = document.getElementById("page-quiz");
+      if (!quizPage || !quizPage.classList.contains("is-active") || quizState.status !== "playing") return;
+      if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
+
+      const key = e.key.toLowerCase();
+      if (!quizState.answered) {
+        const map = { "1": 0, "2": 1, "3": 2, "4": 3, a: 0, b: 1, c: 2, d: 3 };
+        if (Object.prototype.hasOwnProperty.call(map, key)) {
+          e.preventDefault();
+          selectOption(map[key]);
+        }
+      } else if (key === "enter" || key === " ") {
+        e.preventDefault();
+        nextBtn?.click();
+      }
+    });
+
+    renderBestPill();
+    showPanel("idle");
+  }
+
   function init() {
     initThemeToggle();
     initEntryNoticeModal();
@@ -3003,6 +3884,7 @@
     initSideRail();
     initAvatarSwitch();
     initNailongGrid();
+    initNagiQuiz();
     initFancyInteractions();
     initRightDecoStrip();
     initWenaiChat();

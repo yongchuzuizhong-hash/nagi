@@ -27,7 +27,7 @@
     rel="stylesheet"
     href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&text=%E9%9C%9E%E9%97%B4%E5%87%AA%E7%83%82%E6%A2%97%E5%BA%93&display=swap"
   />
-  <link rel="stylesheet" href="./styles.css?v=20261206a" />
+  <link rel="stylesheet" href="./styles.css?v=20261206b" />
 </head>
 <body>
   <div class="page-shell">
@@ -251,13 +251,100 @@
         </div>
       </div>
 
-      <!-- ==================== 页面 3：凪力测试（预留） ==================== -->
+      <!-- ==================== 页面 3：凪力测试 ==================== -->
       <div class="page-view" id="page-quiz">
-        <section class="empty-card placeholder-page">
-          <span class="tag-pill-static">即将上线</span>
-          <h2 class="empty-card__title">凪力测试</h2>
-          <p class="empty-card__desc">凪力测试即将开放，敬请期待。</p>
-          <button type="button" class="page-btn" data-go-page="memes">返回烂梗库</button>
+        <section class="quiz-shell" aria-label="凪力测试">
+          <!-- 开始界面 -->
+          <div class="quiz-panel quiz-start" id="quiz-start-panel">
+            <div class="quiz-badge-row">
+              <span class="tag-pill-static">17 × 17 认证</span>
+              <span class="quiz-best-pill" id="quiz-best-pill" hidden>最高分：--</span>
+            </div>
+            <h2 class="quiz-title">凪力测试</h2>
+            <p class="quiz-subtitle">
+              每次点击测试将随机生成 <strong>10 道高中阶段算式题</strong>（四选一），涵盖指数对数、三角函数、复数、排列组合、向量、数列、导数与定积分，其中必含灵魂算式 <strong>17 × 17</strong>。
+            </p>
+            <div class="quiz-meta-grid">
+              <div class="quiz-meta-item">
+                <span class="quiz-meta-num">10 题</span>
+                <span class="quiz-meta-label">每次随机组卷</span>
+              </div>
+              <div class="quiz-meta-item">
+                <span class="quiz-meta-num">4 选 1</span>
+                <span class="quiz-meta-label">单选即时判分</span>
+              </div>
+              <div class="quiz-meta-item">
+                <span class="quiz-meta-num">17 × 17</span>
+                <span class="quiz-meta-label">每轮必考一题</span>
+              </div>
+            </div>
+            <div class="quiz-start-actions">
+              <button type="button" class="btn-upload quiz-primary-btn" id="btn-quiz-start">开始测试</button>
+              <button type="button" class="page-btn" data-go-page="memes">返回烂梗库</button>
+            </div>
+          </div>
+
+          <!-- 答题界面 -->
+          <div class="quiz-panel quiz-play" id="quiz-play-panel" hidden>
+            <div class="quiz-topbar">
+              <div class="quiz-progress-info">
+                <span class="quiz-step-text" id="quiz-step-text">第 1 / 10 题</span>
+                <span class="quiz-category-tag" id="quiz-category-tag">代数运算</span>
+              </div>
+              <div class="quiz-live-stats">
+                <span class="quiz-stat-chip" id="quiz-score-live">得分：0</span>
+                <span class="quiz-stat-chip" id="quiz-timer-live">00:00</span>
+              </div>
+            </div>
+
+            <div class="quiz-progress-track" aria-hidden="true">
+              <div class="quiz-progress-fill" id="quiz-progress-fill" style="width: 10%"></div>
+            </div>
+
+            <div class="quiz-question-box">
+              <p class="quiz-question-prompt" id="quiz-question-prompt">计算下列算式的值：</p>
+              <div class="quiz-question-expr" id="quiz-question-expr"></div>
+            </div>
+
+            <div class="quiz-options" id="quiz-options" role="radiogroup" aria-label="题目选项">
+              <!-- 由 JS 动态渲染 4 个选项 -->
+            </div>
+
+            <div class="quiz-feedback" id="quiz-feedback" hidden>
+              <div class="quiz-feedback__title" id="quiz-feedback-title"></div>
+              <div class="quiz-feedback__explain" id="quiz-feedback-explain"></div>
+            </div>
+
+            <div class="quiz-play-footer">
+              <button type="button" class="page-btn quiz-restart-inline" id="btn-quiz-abort">重新抽题</button>
+              <span class="quiz-kbd-hint">快捷键：A/B/C/D 或 1-4 选择，Enter 下一题</span>
+              <button type="button" class="btn-upload quiz-next-btn" id="btn-quiz-next" disabled>下一题</button>
+            </div>
+          </div>
+
+          <!-- 结算报告界面 -->
+          <div class="quiz-panel quiz-result" id="quiz-result-panel" hidden>
+            <div class="quiz-result-hero">
+              <span class="quiz-rank-badge" id="quiz-rank-badge">SSS</span>
+              <div class="quiz-result-score-wrap">
+                <div class="quiz-result-score" id="quiz-result-score">100</div>
+                <div class="quiz-result-unit">分 / 100</div>
+              </div>
+              <h3 class="quiz-result-rank-title" id="quiz-result-rank-title">绝世凪学大师</h3>
+              <p class="quiz-result-comment" id="quiz-result-comment"></p>
+              <div class="quiz-result-stats" id="quiz-result-stats"></div>
+            </div>
+
+            <div class="quiz-result-actions">
+              <button type="button" class="btn-upload quiz-primary-btn" id="btn-quiz-retry">再来一次（新抽 10 题）</button>
+              <button type="button" class="page-btn" data-go-page="memes">返回烂梗库</button>
+            </div>
+
+            <div class="quiz-review-block">
+              <h4 class="quiz-review-heading">本次答题详情</h4>
+              <ol class="quiz-review-list" id="quiz-review-list"></ol>
+            </div>
+          </div>
         </section>
       </div>
 
@@ -591,6 +678,6 @@
   <!-- 轻提示 Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./app.js?v=20261206a"></script>
+  <script src="./app.js?v=20261206b"></script>
 </body>
 </html>

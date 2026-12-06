@@ -3538,3 +3538,576 @@ html[data-theme="dark"] .qq-chat__input {
     max-width: 88%;
   }
 }
+
+/* ==================== 凪力测试（高中数学算式 10 题 + 必含 17×17） ==================== */
+.quiz-shell {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.quiz-panel {
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 14px 36px rgba(108, 74, 174, 0.11);
+  padding: 28px 30px;
+}
+
+.quiz-start {
+  text-align: center;
+  padding: 36px 32px;
+}
+
+.quiz-badge-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.quiz-best-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--primary);
+  background: rgba(124, 92, 200, 0.12);
+  border: 1px solid rgba(124, 92, 200, 0.24);
+}
+
+.quiz-title {
+  margin: 0 0 10px;
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--text-main);
+  letter-spacing: 0.04em;
+}
+
+.quiz-subtitle {
+  margin: 0 auto 24px;
+  max-width: 560px;
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: var(--text-sub);
+}
+
+.quiz-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  max-width: 540px;
+  margin: 0 auto 28px;
+}
+
+.quiz-meta-item {
+  padding: 14px 12px;
+  border-radius: 14px;
+  background: rgba(247, 243, 255, 0.72);
+  border: 1px solid rgba(154, 125, 219, 0.24);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.quiz-meta-num {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--primary);
+  font-family: "Cambria Math", "Times New Roman", "Segoe UI", sans-serif;
+}
+
+.quiz-meta-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.quiz-start-actions,
+.quiz-result-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.quiz-primary-btn {
+  min-width: 158px;
+  height: 44px;
+  padding: 0 24px;
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+/* 答题顶栏与进度条 */
+.quiz-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.quiz-progress-info,
+.quiz-live-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.quiz-step-text {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.quiz-category-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+  background: rgba(124, 92, 200, 0.12);
+}
+
+.quiz-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-sub);
+  background: rgba(243, 238, 252, 0.85);
+  border: 1px solid rgba(154, 125, 219, 0.22);
+  font-variant-numeric: tabular-nums;
+}
+
+.quiz-progress-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(145, 118, 209, 0.16);
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+
+.quiz-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #8b6fe0, #b884f5);
+  transition: width 0.28s ease;
+}
+
+/* 题目算式卡片 */
+.quiz-question-box {
+  padding: 24px 22px;
+  border-radius: 16px;
+  background: rgba(248, 245, 255, 0.78);
+  border: 1px solid rgba(154, 125, 219, 0.24);
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+.quiz-question-prompt {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.quiz-question-expr {
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.55;
+  color: var(--text-main);
+  font-family: "Cambria Math", "STIX Two Math", "Times New Roman", "PingFang SC", "Microsoft YaHei", serif;
+  word-break: break-word;
+}
+
+.quiz-question-expr sup,
+.quiz-question-expr sub {
+  font-size: 0.65em;
+  line-height: 0;
+}
+
+.quiz-vec {
+  display: inline-block;
+  position: relative;
+  font-style: italic;
+  padding: 0 1px;
+}
+
+.quiz-vec::before {
+  content: "→";
+  position: absolute;
+  top: -0.62em;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.56em;
+  font-style: normal;
+  line-height: 1;
+}
+
+/* 4 个选项（2x2 网格） */
+.quiz-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.quiz-option-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(154, 125, 219, 0.28);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.quiz-option-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: rgba(246, 240, 255, 0.96);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(124, 92, 200, 0.14);
+}
+
+.quiz-option-btn:disabled {
+  cursor: default;
+}
+
+.quiz-option-key {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--primary);
+  background: rgba(124, 92, 200, 0.12);
+}
+
+.quiz-option-val {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  font-family: "Cambria Math", "Times New Roman", "Microsoft YaHei", serif;
+}
+
+.quiz-option-btn.is-correct {
+  border-color: #1fb86a;
+  background: rgba(31, 184, 106, 0.12);
+  box-shadow: 0 0 0 2px rgba(31, 184, 106, 0.16);
+}
+
+.quiz-option-btn.is-correct .quiz-option-key {
+  background: #1fb86a;
+  color: #ffffff;
+}
+
+.quiz-option-btn.is-wrong {
+  border-color: #e54d66;
+  background: rgba(229, 77, 102, 0.12);
+  box-shadow: 0 0 0 2px rgba(229, 77, 102, 0.14);
+}
+
+.quiz-option-btn.is-wrong .quiz-option-key {
+  background: #e54d66;
+  color: #ffffff;
+}
+
+.quiz-option-btn.is-dim {
+  opacity: 0.56;
+}
+
+/* 即时解析条 */
+.quiz-feedback {
+  padding: 13px 16px;
+  border-radius: 12px;
+  margin-bottom: 18px;
+  border: 1px solid transparent;
+}
+
+.quiz-feedback.is-correct {
+  background: rgba(31, 184, 106, 0.1);
+  border-color: rgba(31, 184, 106, 0.32);
+}
+
+.quiz-feedback.is-wrong {
+  background: rgba(229, 77, 102, 0.1);
+  border-color: rgba(229, 77, 102, 0.32);
+}
+
+.quiz-feedback__title {
+  font-size: 14.5px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  color: var(--text-main);
+}
+
+.quiz-feedback__explain {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-sub);
+}
+
+.quiz-play-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.quiz-kbd-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.quiz-next-btn {
+  min-width: 124px;
+  height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+}
+
+.quiz-next-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* 结算报告 */
+.quiz-result-hero {
+  text-align: center;
+  padding: 10px 0 22px;
+  border-bottom: 1px dashed rgba(154, 125, 219, 0.28);
+  margin-bottom: 20px;
+}
+
+.quiz-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  background: linear-gradient(135deg, #7c5cc8, #b27bf0);
+  margin-bottom: 10px;
+}
+
+.quiz-result-score-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.quiz-result-score {
+  font-size: 52px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.quiz-result-unit {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.quiz-result-rank-title {
+  margin: 4px 0 8px;
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.quiz-result-comment {
+  margin: 0 auto 14px;
+  max-width: 540px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-sub);
+}
+
+.quiz-result-stats {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.quiz-review-block {
+  margin-top: 24px;
+}
+
+.quiz-review-heading {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.quiz-review-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quiz-review-item {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(154, 125, 219, 0.22);
+  background: rgba(248, 245, 255, 0.65);
+}
+
+.quiz-review-item.is-wrong {
+  border-color: rgba(229, 77, 102, 0.35);
+  background: rgba(255, 240, 244, 0.72);
+}
+
+.quiz-review-item__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.quiz-review-item__expr {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text-main);
+  font-family: "Cambria Math", "Times New Roman", "Microsoft YaHei", serif;
+}
+
+.quiz-review-item__status {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.quiz-review-item__status.is-ok {
+  color: #148b4e;
+  background: rgba(31, 184, 106, 0.14);
+}
+
+.quiz-review-item__status.is-no {
+  color: #c8334d;
+  background: rgba(229, 77, 102, 0.14);
+}
+
+.quiz-review-item__meta {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-sub);
+}
+
+/* 深色模式：凪力测试 */
+html[data-theme="dark"] .quiz-panel {
+  background: rgba(30, 24, 46, 0.8);
+  border-color: rgba(154, 125, 219, 0.26);
+  box-shadow: 0 14px 36px rgba(6, 4, 16, 0.42);
+}
+
+html[data-theme="dark"] .quiz-meta-item,
+html[data-theme="dark"] .quiz-question-box,
+html[data-theme="dark"] .quiz-review-item {
+  background: rgba(42, 34, 66, 0.72);
+  border-color: rgba(154, 125, 219, 0.24);
+}
+
+html[data-theme="dark"] .quiz-review-item.is-wrong {
+  background: rgba(74, 30, 46, 0.45);
+  border-color: rgba(240, 100, 126, 0.38);
+}
+
+html[data-theme="dark"] .quiz-stat-chip {
+  background: rgba(46, 38, 72, 0.82);
+  border-color: rgba(154, 125, 219, 0.26);
+}
+
+html[data-theme="dark"] .quiz-option-btn {
+  background: rgba(40, 32, 62, 0.85);
+  border-color: rgba(154, 125, 219, 0.28);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .quiz-option-btn:hover:not(:disabled) {
+  background: rgba(62, 48, 96, 0.92);
+  border-color: #b494ff;
+}
+
+html[data-theme="dark"] .quiz-option-btn.is-correct {
+  background: rgba(31, 184, 106, 0.2);
+  border-color: #32d583;
+}
+
+html[data-theme="dark"] .quiz-option-btn.is-wrong {
+  background: rgba(229, 77, 102, 0.2);
+  border-color: #f97086;
+}
+
+html[data-theme="dark"] .quiz-review-item__status.is-ok {
+  color: #6ce9a6;
+}
+
+html[data-theme="dark"] .quiz-review-item__status.is-no {
+  color: #fda2b0;
+}
+
+@media (max-width: 640px) {
+  .quiz-panel {
+    padding: 20px 16px;
+  }
+
+  .quiz-meta-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .quiz-options {
+    grid-template-columns: 1fr;
+  }
+
+  .quiz-question-expr {
+    font-size: 20px;
+  }
+
+  .quiz-kbd-hint {
+    display: none;
+  }
+}
